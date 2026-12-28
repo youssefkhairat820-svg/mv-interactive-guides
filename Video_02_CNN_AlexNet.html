@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video 2 — Convolutional Neural Networks (CNNs) &amp; AlexNet</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .pool-grid { display: inline-grid; grid-template-columns: repeat(4, 46px); gap: 4px; }
+    .pool-out { display: inline-grid; grid-template-columns: repeat(2, 54px); gap: 6px; }
+    .pcell { width: 46px; height: 42px; text-align: center; font-weight: 800; border: 2px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+    .pout { width: 54px; height: 50px; display: flex; align-items: center; justify-content: center; font-weight: 800; border: 2px solid var(--green); border-radius: 8px; background: var(--green-soft); color: var(--green); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill active" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Video 2 Contents</h4>
+      <a href="#why">1. Why CNNs? (Local + Shared)</a>
+      <a href="#conv">2. 3D Conv &amp; Stride/Padding</a>
+      <a href="#pool">3. Pooling &amp; Normalization</a>
+      <a href="#lab-pool">Lab 1: Max/Avg Pooling</a>
+      <a href="#alexnet">4. AlexNet Case Study</a>
+      <a href="#lab-cnn">Lab 2: AlexNet Calculator</a>
+      <a href="#imagenet">5. ImageNet &amp; 11 Debug Tips</a>
+      <a href="#quiz">6. Self-Check Quiz</a>
+    </aside>
+
+    <main>
+      <div class="hero" style="background:linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #2563eb 100%);">
+        <span class="badge">LMS VIDEO 2 · CNN_PART1.MP4</span>
+        <h1>Convolutional Neural Networks (CNNs) &amp; AlexNet</h1>
+        <p>Local Connectivity, Parameter Sharing, Multi-Channel Convolution math, Pooling (0 parameters!), exact AlexNet calculations, and ImageNet evolution.</p>
+      </div>
+
+      <section class="card" id="why">
+        <h2>1. Why CNNs Beat Fully Connected Networks on Images</h2>
+        <p>Connecting a 200&times;200 image (40,000 pixels) to 40,000 hidden nodes requires <strong>1.6 billion parameters</strong>! CNNs solve this with two ideas:</p>
+        <ol>
+          <li><strong>Local Connectivity:</strong> Each hidden node only inspects a small local patch (e.g., 10&times;10 = 100 params &rarr; 4 million params).</li>
+          <li><strong>Parameter Sharing:</strong> The <em>same</em> filter scans the entire image to detect a feature (e.g., 45&deg; edge) anywhere &rarr; 100 filters of 10&times;10 = only <strong>10,000 parameters!</strong></li>
+        </ol>
+        <p><strong>Feature Hierarchy:</strong> Low-level layers learn oriented lines/edges &rarr; Mid-level layers learn parts (wheels, headlights) &rarr; High-level layers recognize whole objects (car, dog, motorbike).</p>
+      </section>
+
+      <section class="card" id="conv">
+        <h2>2. Multi-Channel 3D Convolution Formula &amp; Examples</h2>
+        <p>Given input volume <em>W<sub>1</sub> &times; H<sub>1</sub> &times; D<sub>1</sub></em>, <em>K</em> filters each of size <em>F &times; F &times; D<sub>1</sub></em> (<strong>filter depth MUST match input depth <em>D<sub>1</sub></em>!</strong>), stride <em>S</em>, padding <em>P</em>:</p>
+        <div class="formula">
+          <em>W</em><sub>2</sub> = <span class="frac"><span class="num"><em>W</em><sub>1</sub> &minus; <em>F</em> + 2<em>P</em></span><span class="den"><em>S</em></span></span> + 1, &nbsp;&nbsp;
+          <em>D</em><sub>2</sub> = <em>K</em>, &nbsp;&nbsp;
+          Conv Weights = <em>K &times; F &times; F &times; D</em><sub>1</sub>
+        </div>
+        <ul>
+          <li><strong>Video 2 Worked Examples:</strong>
+            <ul>
+              <li>6&times;6 image, 3&times;3 filter, <em>S</em>=1, <em>P</em>=0 &rarr; <strong>4&times;4</strong>. With <em>S</em>=3 &rarr; <strong>2&times;2</strong>.</li>
+              <li>32&times;32&times;3 RGB image + 6 filters (5&times;5&times;3) &rarr; <strong>28&times;28&times;6</strong> &rarr; + 10 filters (5&times;5&times;6) &rarr; <strong>24&times;24&times;10</strong>!</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="pool">
+        <h2>3. Pooling Layers (0 Parameters!) &amp; Local Contrast Normalization</h2>
+        <ul>
+          <li><strong>Pooling (Downsampling):</strong> Shrinks spatial size (e.g., 4&times;4 &rarr; 2&times;2 with 2&times;2 filter) using <strong>Max Pooling</strong>, <strong>Average Pooling</strong>, or <strong>L2 Pooling</strong>. Crucially, Pooling has <strong>ZERO learnable parameters!</strong></li>
+          <li><strong>Local Contrast Normalization:</strong> Applied inside CNN stages via (<em>I &minus; &mu;</em>) / &sigma; to enhance contrast and speed up convergence.</li>
+          <li><strong>CNN Stage Loop:</strong> <code>[Conv &rarr; ReLU &rarr; Pooling &rarr; Norm] &times; N &rarr; Flatten (2D &rarr; 1D) &rarr; Fully Connected &rarr; Softmax</code>.</li>
+        </ul>
+
+        <div class="lab" id="lab-pool">
+          <div class="lab-header">
+            <span class="lab-tag" style="background:var(--teal);">Interactive Lab 1</span>
+            <strong>Live 4&times;4 &rarr; 2&times;2 Max vs. Average Pooling Simulator</strong>
+          </div>
+          <div class="controls">
+            <select id="poolMode" onchange="runPool()" style="padding:0.45rem;border-radius:8px;font-weight:700;">
+              <option value="max">Max Pooling (2×2, S=2)</option>
+              <option value="avg">Average Pooling (2×2, S=2)</option>
+            </select>
+            <button class="btn secondary" onclick="randPool()">Randomize 4&times;4 Grid</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+            <div><div style="font-weight:700;font-size:0.85rem;margin-bottom:0.3rem;">Input Feature Map (4&times;4)</div><div class="pool-grid" id="pInGrid"></div></div>
+            <div style="font-size:1.6rem;font-weight:800;color:var(--primary);">&rarr;</div>
+            <div><div style="font-weight:700;font-size:0.85rem;margin-bottom:0.3rem;">Pooled Output (2&times;2, 0 params!)</div><div class="pool-out" id="pOutGrid"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="alexnet">
+        <h2>4. Case Study: AlexNet (Exact Exam Calculations)</h2>
+        <div class="sketch-box">
+          <img src="sketches/vid_nn_cnn_alexnet.png" alt="ReLU vs Sigmoid and AlexNet Layer Calculations" />
+          <div class="sketch-caption">Sketch V2 — AlexNet layer-by-layer dimensions and parameter math (split across 2 parallel GPUs).</div>
+        </div>
+
+        <div class="lab" id="lab-cnn">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 2</span>
+            <strong>AlexNet / CNN Layer Output &amp; Parameter Calculator</strong>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="setCNN(227,3,96,11,4,0,'conv')">AlexNet Conv1</button>
+            <button class="btn orange" onclick="setCNN(55,96,96,3,2,0,'pool')">AlexNet Pool1</button>
+            <button class="btn teal" onclick="setCNN(27,96,256,5,1,2,'conv')">AlexNet Conv2</button>
+            <button class="btn secondary" onclick="setCNN(32,3,6,5,1,0,'conv')">32&times;32&times;3 Ex</button>
+          </div>
+          <div class="controls">
+            <div class="control-group"><label>W<sub>1</sub>: <span id="vW">227</span></label><input type="range" id="iW" min="6" max="227" value="227" oninput="runCNNCalc()" /></div>
+            <div class="control-group"><label>D<sub>1</sub>: <span id="vD">3</span></label><input type="range" id="iD" min="1" max="256" value="3" oninput="runCNNCalc()" /></div>
+            <div class="control-group"><label>K: <span id="vK">96</span></label><input type="range" id="iK" min="1" max="384" value="96" oninput="runCNNCalc()" /></div>
+            <div class="control-group"><label>F: <span id="vF">11</span></label><input type="range" id="iF" min="2" max="11" value="11" oninput="runCNNCalc()" /></div>
+            <div class="control-group"><label>S: <span id="vS">4</span></label><input type="range" id="iS" min="1" max="4" value="4" oninput="runCNNCalc()" /></div>
+            <div class="control-group"><label>P: <span id="vP">0</span></label><input type="range" id="iP" min="0" max="4" value="0" oninput="runCNNCalc()" /></div>
+            <select id="iType" onchange="runCNNCalc()" style="padding:0.45rem;border-radius:8px;font-weight:700;">
+              <option value="conv">Conv Layer</option>
+              <option value="pool">Pooling Layer</option>
+            </select>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Output Volume</div><div class="val" id="oVol">—</div></div>
+            <div class="stat-card"><div class="label">Learnable Weights</div><div class="val" id="oPar" style="color:var(--purple);">—</div></div>
+            <div class="stat-card"><div class="label">Filter Shape</div><div class="val" id="oFilt" style="font-size:0.95rem;">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="imagenet">
+        <h2>5. ImageNet Evolution &amp; Debugging Checklist</h2>
+        <ul>
+          <li><strong>ImageNet Error Drop:</strong> Shallow 2010 (28%) &rarr; 2011 (25%) &rarr; <strong>AlexNet 2012</strong> (8 layers, <strong>16%</strong>) &rarr; <strong>ZFNet 2013</strong> (11%) &rarr; <strong>VGG-16/19 &amp; GoogLeNet 2014</strong> (~7.3%) &rarr; <strong>ResNet 2015</strong> (152 layers, ~3.5%) &rarr; 2017 (~2.3%!).</li>
+          <li><strong>When Your CNN Fails to Train (Video 2 Checklist):</strong> Check data preprocessing &amp; normalization, verify labels/implementation, choose proper loss &amp; activation, tune learning rate &amp; weight initialization, and avoid overly huge or overly small network capacity.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="quiz">
+        <h2>6. Video 2 Self-Check Quiz</h2>
+        <div id="qV2"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    let pVals = [1, 3, 2, 4,  5, 6, 1, 2,  7, 2, 8, 3,  1, 4, 2, 9];
+    function buildPoolUI() {
+      const g = document.getElementById('pInGrid'); g.innerHTML = '';
+      pVals.forEach((v, i) => {
+        const inp = document.createElement('input'); inp.type = 'number'; inp.className = 'pcell'; inp.value = v;
+        inp.oninput = () => { pVals[i] = parseFloat(inp.value) || 0; runPool(); };
+        g.appendChild(inp);
+      });
+      runPool();
+    }
+    function randPool() { pVals = pVals.map(() => Math.floor(Math.random() * 10)); buildPoolUI(); }
+    function runPool() {
+      const mode = document.getElementById('poolMode').value;
+      const blocks = [[0,1,4,5], [2,3,6,7], [8,9,12,13], [10,11,14,15]];
+      const out = document.getElementById('pOutGrid'); out.innerHTML = '';
+      blocks.forEach(idxs => {
+        const vals = idxs.map(i => pVals[i]);
+        const res = mode === 'max' ? Math.max(...vals) : (vals.reduce((a,b)=>a+b,0)/4).toFixed(1);
+        const d = document.createElement('div'); d.className = 'pout'; d.textContent = res;
+        out.appendChild(d);
+      });
+    }
+    function setCNN(w, d, k, f, s, p, t) {
+      document.getElementById('iW').value = w; document.getElementById('iD').value = d;
+      document.getElementById('iK').value = k; document.getElementById('iF').value = f;
+      document.getElementById('iS').value = s; document.getElementById('iP').value = p;
+      document.getElementById('iType').value = t; runCNNCalc();
+    }
+    function runCNNCalc() {
+      const W = +document.getElementById('iW').value, D = +document.getElementById('iD').value;
+      const K = +document.getElementById('iK').value, F = +document.getElementById('iF').value;
+      const S = +document.getElementById('iS').value, P = +document.getElementById('iP').value;
+      const typ = document.getElementById('iType').value;
+      document.getElementById('vW').textContent = W; document.getElementById('vD').textContent = D;
+      document.getElementById('vK').textContent = K; document.getElementById('vF').textContent = F;
+      document.getElementById('vS').textContent = S; document.getElementById('vP').textContent = P;
+      const outW = Math.floor((W - F + 2 * P) / S) + 1;
+      document.getElementById('oVol').textContent = `${outW} × ${outW} × ${typ === 'pool' ? D : K}`;
+      document.getElementById('oPar').textContent = typ === 'pool' ? '0 (Pooling!)' : (K * F * F * D).toLocaleString();
+      document.getElementById('oFilt').textContent = typ === 'pool' ? `${F}×${F} Pool (S=${S})` : `${K} × (${F}×${F}×${D})`;
+    }
+    buildPoolUI(); runCNNCalc();
+    initQuiz('qV2', [
+      { q: 'What two CNN properties reduce parameters from billions (FC) down to thousands?', opts: ['Dropout and Softmax', 'Local Connectivity and Parameter Sharing', 'Max Unpooling and L2 Loss', 'RANSAC and Hough Voting'], ans: 1, exp: 'Local patches + sliding the same filter weights across the whole image slash parameter counts drastically.' },
+      { q: 'In AlexNet Conv1 (227×227×3 input, 96 filters of 11×11×3, S=4, P=0), what is the output size and approximate parameter count?', opts: ['55×55×96 and ~35K params', '27×27×96 and 0 params', '227×227×96 and 1M params', '28×28×6 and 450 params'], ans: 0, exp: '(227 − 11)/4 + 1 = 55 → 55×55×96; weights = 96 × 11 × 11 × 3 = 34,848 (~35K).' },
+      { q: 'How many learnable parameters are in AlexNet Pool1 (3×3 Max Pooling, S=2)?', opts: ['864', '96', '0 parameters', '27'], ans: 2, exp: 'Pooling only takes max/average over windows — zero learnable parameters!' }
+    ]);
+  </script>
+</body>
+</html>
