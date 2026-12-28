@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Machine Vision — Interactive Lecture Hub (Lectures 9–12)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill active" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html" style="border-color:var(--orange);color:var(--orange);background:var(--orange-soft);">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div style="max-width:1100px;margin:1.5rem auto 0;padding:0 1.5rem;">
+    <div class="hero">
+      <span class="badge">MACHINE VISION · INTERACTIVE STUDY PORTAL</span>
+      <h1>Lectures 9–12 &amp; Complete Final Exam Revision</h1>
+      <p>Every concept, equation, pseudocode algorithm, worked numerical example, visual sketch, and interactive simulator — ready to run offline in your browser.</p>
+      <div style="margin-top:1rem;">
+        <a class="btn orange" href="Final_Exam_Revision.html" style="text-decoration:none;display:inline-block;">Open Complete Final Exam Revision (Lec 5 → 12 + CNNs) &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="hub-grid">
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag">Lecture 9</span>
+        <h3>Keypoints, Stitching &amp; Hough Transform</h3>
+        <ul>
+          <li>SIFT (128-D, 3 invariances), Matching &amp; RANSAC</li>
+          <li>Affine vs. Projective + Exponential Alpha Blending</li>
+          <li>Hough Transform: Lines (2D), Circles (3D), Ellipses (5D)</li>
+          <li><strong>3 Live Labs:</strong> Blending Simulator, Click-to-Vote Hough Space, Memory Explorer</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn" href="Lecture_09_Interactive.html">Open Lecture 9 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag" style="background:var(--teal);">Lecture 10</span>
+        <h3>Clustering: Mean Shift, Agglomerative &amp; EM</h3>
+        <ul>
+          <li>Mean Shift Pseudocode, Complexity &amp; Radius <em>r</em></li>
+          <li>Agglomerative Clustering + Worked {1, 30, 5, 15, 25} Example</li>
+          <li>Dendrograms, Intro to EM &amp; Confusion Matrix Metrics</li>
+          <li><strong>3 Live Labs:</strong> Mean Shift Simulator, Dendrogram Stepper, Confusion Matrix</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn teal" href="Lecture_10_Interactive.html">Open Lecture 10 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag" style="background:var(--purple);">Lecture 11</span>
+        <h3>EM / GMM &amp; Face Recognition (Eigenfaces)</h3>
+        <ul>
+          <li>Multivariate Gaussian, E-Step Table <em>R</em> &amp; M-Step Updates</li>
+          <li>Eigenfaces (Turk &amp; Pentland) Pipeline &amp; PCA Intuition</li>
+          <li>The 2-Line Proof of the <em>A<sup>T</sup>A</em> vs. <em>AA<sup>T</sup></em> Matrix Trick</li>
+          <li><strong>2 Live Labs:</strong> Step-by-Step 2D EM/GMM, PCA Scree &amp; Memory Simulator</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn" style="background:var(--purple);" href="Lecture_11_Interactive.html">Open Lecture 11 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag" style="background:var(--orange);">Lecture 12</span>
+        <h3>Object Detection: HOG+SVM &amp; Viola-Jones</h3>
+        <ul>
+          <li>PASCAL VOC, COCO, Multi-Scale Sliding Window &amp; IoU</li>
+          <li>HOG 9-Bin Histogram &amp; Exact 3,780-D Derivation</li>
+          <li>Viola-Jones: Haar Features, Integral Image &amp; Cascade</li>
+          <li><strong>3 Live Labs:</strong> HOG Calculator, Draggable IoU Box, Cascade Scanner</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn orange" href="Lecture_12_Interactive.html">Open Lecture 12 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag" style="background:#4f46e5;">Video 1</span>
+        <h3>Neural Networks &amp; Deep Learning</h3>
+        <ul>
+          <li>Perceptron, Matrix GPU Form &amp; Softmax</li>
+          <li>Thin &amp; Tall (17%) vs. Fat &amp; Short (22%)</li>
+          <li>Vanishing Gradient (ReLU), Dropout &amp; Normalization</li>
+          <li><strong>2 Live Labs:</strong> Softmax &amp; Activation Explorer</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn" style="background:#4f46e5;" href="Video_01_Neural_Networks.html">Open Video 1 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag" style="background:#0f766e;">Video 2</span>
+        <h3>CNNs &amp; AlexNet Case Study</h3>
+        <ul>
+          <li>Local Connectivity &amp; Parameter Sharing</li>
+          <li>3D Conv Math &amp; Pooling (0 Parameters!)</li>
+          <li>AlexNet Conv1/Pool1 Math &amp; ImageNet Evolution</li>
+          <li><strong>2 Live Labs:</strong> Max/Avg Pool &amp; AlexNet Calc</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn" style="background:#0f766e;" href="Video_02_CNN_AlexNet.html">Open Video 2 &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hub-card">
+      <div>
+        <span class="lab-tag" style="background:#7c3aed;">Video 3</span>
+        <h3>Semantic Segmentation &amp; Detection</h3>
+        <ul>
+          <li>4 Vision Tasks &amp; Multi-Task Loss (Softmax + L2)</li>
+          <li>Encoder-Decoder &amp; 3 Unpooling Methods</li>
+          <li>R-CNN (49s) &rarr; Faster R-CNN (250&times;) vs. YOLO &amp; Mask R-CNN</li>
+          <li><strong>2 Live Labs:</strong> Unpooling Sim &amp; L2 Box Loss</li>
+        </ul>
+      </div>
+      <div class="hub-actions">
+        <a class="btn" style="background:#7c3aed;" href="Video_03_Segmentation_Detection.html">Open Video 3 &rarr;</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/common.js"></script>
+</body>
+</html>
