@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture 10 — Clustering: Mean Shift, Agglomerative &amp; Evaluation</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill active" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Lecture 10 Contents</h4>
+      <a href="#meanshift">1. Mean Shift Clustering</a>
+      <a href="#lab-ms">Lab 1: Mean Shift Sim</a>
+      <a href="#agglom">2. Agglomerative Clustering</a>
+      <a href="#lab-dendro">Lab 2: Dendrogram Stepper</a>
+      <a href="#em-intro">3. Intro to EM</a>
+      <a href="#eval">4. Confusion Matrix</a>
+      <a href="#lab-cm">Lab 3: Metrics Calculator</a>
+      <a href="#quiz">5. Self-Check Quiz</a>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <span class="badge">LECTURE 10 · MACHINE VISION</span>
+        <h1>Unsupervised Image Segmentation: Mean Shift, Agglomerative &amp; Evaluation</h1>
+        <p>Automatically discovering clusters without specifying <em>K</em>, building dendrograms step-by-step, and evaluating segmentation with Confusion Matrix metrics.</p>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="meanshift">
+        <h2>1. Mean Shift Clustering</h2>
+        <p>Unlike K-Means (which forces you to guess the number of clusters <em>K</em>), <strong>Mean Shift</strong> starts with every pixel/point as its own cluster center, wraps each in a hypersphere of radius <strong><em>r</em></strong>, and repeatedly shifts each center to the <strong>mean of all points inside its sphere</strong>. Points naturally climb toward dense peaks (modes) and merge automatically!</p>
+        <pre class="code"><span class="cm">// Mean Shift Clustering Algorithm</span>
+<span class="kw">Given:</span> x_1 ... x_n, cluster radius r, iter_max (e.g., 5..50)
+<span class="kw">For</span> i = 1 <span class="kw">to</span> n:
+    <span class="kw">For</span> iter = 1 <span class="kw">to</span> iter_max:
+        C = 0, N = 0
+        <span class="kw">For</span> j = 1 <span class="kw">to</span> n:
+            <span class="kw">If</span> ||x_j - x_i||_2 &lt; r:
+                N = N + 1
+                C = C + x_j
+            <span class="kw">End If</span>
+        <span class="kw">End For</span>
+        x_i = C / N   <span class="cm">// Shift center toward local mean!</span>
+    <span class="kw">End For</span>
+<span class="kw">End For</span></pre>
+        <ul>
+          <li><strong>Complexity:</strong> <em>O</em>(iter<sub>max</sub> &middot; <em>n</em><sup>2</sup>) — much slower than K-Means (a 1000&times;1000 image needs ~5&times;10<sup>13</sup> ops &rarr; requires <strong>GPUs / CUDA</strong>).</li>
+          <li><strong>Effect of <em>r</em>:</strong> <em>r &rarr; 1</em> gives ~<em>n</em> clusters; <em>r &rarr; &infin;</em> collapses everything into <strong>1 cluster</strong> (average image color).</li>
+        </ul>
+        <div class="sketch-box">
+          <img src="sketches/lec10_mean_shift.png" alt="Mean Shift Mode Seeking and Radius Effect" />
+          <div class="sketch-caption">Sketch 10.1 — Sphere shifting toward local density modes and the two extremes of radius r.</div>
+        </div>
+
+        <!-- LAB 1 -->
+        <div class="lab" id="lab-ms">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 1</span>
+            <strong>Live Mean Shift Simulator</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group">
+              <label>Sphere Radius (r): <span id="msRVal">65</span> px</label>
+              <input type="range" id="msRSlider" min="15" max="240" step="5" value="65" oninput="resetMS()" />
+            </div>
+            <button class="btn" onclick="stepMS()">Step (+1 Iter)</button>
+            <button class="btn teal" onclick="runMS()">Run Convergence</button>
+            <button class="btn secondary" onclick="resetMS()">Reset</button>
+          </div>
+          <canvas id="msCanvas" class="sim" width="760" height="300"></canvas>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Iteration</div><div class="val" id="msIter">0</div></div>
+            <div class="stat-card"><div class="label">Discovered Clusters</div><div class="val" id="msClusters">—</div></div>
+            <div class="stat-card"><div class="label">Status</div><div class="val" id="msStatus" style="font-size:0.95rem;">Ready</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="agglom">
+        <h2>2. Hierarchical (Agglomerative) Clustering &amp; Dendrograms</h2>
+        <p>Don't want to tune radius <em>r</em> either? Start with <strong><em>n</em> clusters</strong> (each point is a cluster) and repeatedly <strong>merge the two closest clusters</strong> from <em>i = n</em> down to <em>target_clusters + 1</em> (or all the way to 1 to form a <strong>Dendrogram</strong>).</p>
+        <p><strong>Feature dimensions in vision:</strong> Medical CT/MRI = <strong>1D</strong> (grayscale), Color RGB/HSI/YCbCr = <strong>3D</strong>, Satellite Remote Sensing = <strong>32D+</strong> (multispectral change detection). Replacing each cluster with its center color also performs <strong>image compression</strong>.</p>
+
+        <div class="sketch-box">
+          <img src="sketches/lec10_agglomerative_dendrogram.png" alt="Agglomerative Clustering Worked Example" />
+          <div class="sketch-caption">Sketch 10.2 — Complete walkthrough of the professor's {1, 30, 5, 15, 25} example and its Dendrogram.</div>
+        </div>
+
+        <!-- LAB 2 -->
+        <div class="lab" id="lab-dendro">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 2</span>
+            <strong>Step-by-Step Agglomerative Stepper: {1, 30, 5, 15, 25}</strong>
+          </div>
+          <div class="controls">
+            <button class="btn secondary" onclick="setAggStep(aggStep - 1)">&larr; Prev Step</button>
+            <button class="btn" onclick="setAggStep(aggStep + 1)">Next Merge &rarr;</button>
+            <div class="control-group">
+              <label>Dendrogram Cut Height: <span id="cutVal">8.5</span> &rarr; <strong id="cutK">3 clusters</strong></label>
+              <input type="range" id="cutSlider" min="1" max="23" step="0.5" value="8.5" oninput="drawDendro()" />
+            </div>
+          </div>
+          <div id="aggInfo" class="callout tip" style="margin-top:0;"></div>
+          <div class="canvas-row">
+            <div id="aggMatrixWrap" style="overflow-x:auto;"></div>
+            <canvas id="dendroCanvas" class="sim" width="420" height="270"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="card" id="em-intro">
+        <h2>3. Introduction to Expectation-Maximization (EM)</h2>
+        <p>When objects and backgrounds are <strong>non-homogeneous</strong> (e.g., an airplane with sunlit top &amp; dark shadow against clouds, or a striped zebra against grass), mean-only clustering struggles. <strong>EM</strong> models each cluster with a <strong>Gaussian Likelihood</strong> (mean <em>&mu;<sub>k</sub></em> + covariance <em>&Sigma;<sub>k</sub></em> producing ellipsoids) plus a <strong>Prior Probability</strong> <em>&pi;<sub>k</sub></em> (&sum;&pi;<sub>k</sub> = 1). See <a href="Lecture_11_Interactive.html">Lecture 11</a> for the full EM algorithm and interactive GMM simulator!</p>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="card" id="eval">
+        <h2>4. Evaluating Segmentation (Confusion Matrix)</h2>
+        <div class="sketch-box">
+          <img src="sketches/lec10_confusion_matrix.png" alt="Confusion Matrix and Metrics" />
+          <div class="sketch-caption">Sketch 10.3 — Pixel-level TP, TN, FP, FN outcomes and key evaluation metrics.</div>
+        </div>
+
+        <!-- LAB 3 -->
+        <div class="lab" id="lab-cm">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 3</span>
+            <strong>Live Confusion Matrix &amp; Metrics Calculator</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group"><label>TP (True Object): <span id="tpV">95</span></label><input type="range" id="tpS" min="0" max="200" value="95" oninput="calcCM()" /></div>
+            <div class="control-group"><label>TN (True Bg): <span id="tnV">70</span></label><input type="range" id="tnS" min="0" max="200" value="70" oninput="calcCM()" /></div>
+            <div class="control-group"><label>FP (Bg &rarr; Obj): <span id="fpV">30</span></label><input type="range" id="fpS" min="0" max="200" value="30" oninput="calcCM()" /></div>
+            <div class="control-group"><label>FN (Obj &rarr; Bg): <span id="fnV">5</span></label><input type="range" id="fnS" min="0" max="200" value="5" oninput="calcCM()" /></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Accuracy</div><div class="val" id="mAcc">—</div></div>
+            <div class="stat-card"><div class="label">Precision</div><div class="val" id="mPrec">—</div></div>
+            <div class="stat-card"><div class="label">Specificity</div><div class="val" id="mSpec">—</div></div>
+            <div class="stat-card"><div class="label">Recall</div><div class="val" id="mRec">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="quiz">
+        <h2>5. Quick Self-Check Quiz</h2>
+        <div id="quiz10"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    // --- LAB 1: MEAN SHIFT ---
+    const msCanvas = document.getElementById('msCanvas'), msCtx = msCanvas.getContext('2d');
+    const basePts = [];
+    const seeds = [[160, 150, 26], [390, 95, 24], [590, 195, 28]];
+    let rngState = 12345;
+    function rand() { rngState = (rngState * 16807) % 2147483647; return (rngState - 1) / 2147483646; }
+    seeds.forEach(([cx, cy, count]) => {
+      for (let i = 0; i < count; i++) {
+        const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 46;
+        basePts.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d });
+      }
+    });
+    let msCenters = [], msIterCount = 0;
+    function resetMS() {
+      msCenters = basePts.map(p => ({ x: p.x, y: p.y }));
+      msIterCount = 0;
+      document.getElementById('msRVal').textContent = document.getElementById('msRSlider').value;
+      document.getElementById('msStatus').textContent = 'Initialized (every point = 1 center)';
+      drawMS();
+    }
+    function stepMS() {
+      const r = parseFloat(document.getElementById('msRSlider').value);
+      let maxMove = 0;
+      msCenters = msCenters.map(c => {
+        let sx = 0, sy = 0, cnt = 0;
+        for (const p of basePts) {
+          if (Math.hypot(p.x - c.x, p.y - c.y) < r) { sx += p.x; sy += p.y; cnt++; }
+        }
+        const nx = cnt ? sx / cnt : c.x, ny = cnt ? sy / cnt : c.y;
+        maxMove = Math.max(maxMove, Math.hypot(nx - c.x, ny - c.y));
+        return { x: nx, y: ny };
+      });
+      msIterCount++;
+      document.getElementById('msStatus').textContent = maxMove < 0.5 ? 'Converged!' : `Shifting (max Δ = ${maxMove.toFixed(1)} px)`;
+      drawMS();
+      return maxMove;
+    }
+    function runMS() {
+      for (let k = 0; k < 18; k++) { if (stepMS() < 0.4) break; }
+    }
+    function drawMS() {
+      const r = parseFloat(document.getElementById('msRSlider').value);
+      msCtx.clearRect(0, 0, msCanvas.width, msCanvas.height);
+      // Find unique converged modes
+      const modes = [];
+      msCenters.forEach(c => {
+        if (!modes.some(m => Math.hypot(m.x - c.x, m.y - c.y) < 12)) modes.push(c);
+      });
+      const cols = ['#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0d9488', '#dc2626'];
+      // Draw original points colored by nearest current mode
+      basePts.forEach((p, idx) => {
+        const c = msCenters[idx];
+        let mi = modes.findIndex(m => Math.hypot(m.x - c.x, m.y - c.y) < 12);
+        msCtx.beginPath(); msCtx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
+        msCtx.fillStyle = cols[Math.max(0, mi) % cols.length]; msCtx.globalAlpha = 0.65; msCtx.fill();
+        msCtx.globalAlpha = 1;
+      });
+      // Draw sample sphere on first point + converged mode markers
+      if (msIterCount === 0) {
+        msCtx.beginPath(); msCtx.arc(msCenters[0].x, msCenters[0].y, r, 0, Math.PI * 2);
+        msCtx.strokeStyle = '#ea580c'; msCtx.setLineDash([5, 4]); msCtx.lineWidth = 2; msCtx.stroke(); msCtx.setLineDash([]);
+      } else {
+        modes.forEach((m, i) => {
+          msCtx.beginPath(); msCtx.arc(m.x, m.y, r, 0, Math.PI * 2);
+          msCtx.strokeStyle = cols[i % cols.length]; msCtx.globalAlpha = 0.25; msCtx.lineWidth = 1.5; msCtx.stroke();
+          msCtx.globalAlpha = 1;
+          msCtx.beginPath(); msCtx.arc(m.x, m.y, 6.5, 0, Math.PI * 2);
+          msCtx.fillStyle = '#0f172a'; msCtx.fill();
+          msCtx.strokeStyle = '#fff'; msCtx.lineWidth = 2; msCtx.stroke();
+        });
+      }
+      document.getElementById('msIter').textContent = msIterCount;
+      document.getElementById('msClusters').textContent = modes.length;
+    }
+
+    // --- LAB 2: AGGLOMERATIVE STEPPER ---
+    const aggSteps = [
+      {
+        title: 'Step 0 (Start): 5 Individual Clusters — {1}, {30}, {5}, {15}, {25}',
+        desc: 'Compute 5×5 pairwise distances. Smallest non-zero distance is 4 between {1} and {5}.',
+        labels: ['1', '30', '5', '15', '25'],
+        means: [1, 30, 5, 15, 25],
+        hl: [0, 2]
+      },
+      {
+        title: 'Step 1 (Merge {1, 5} → mean = 3): 4 Clusters Remain',
+        desc: 'New 4×4 distance matrix. Smallest non-zero distance is 5 between {30} and {25}.',
+        labels: ['{1,5} (3)', '30', '15', '25'],
+        means: [3, 30, 15, 25],
+        hl: [1, 3]
+      },
+      {
+        title: 'Step 2 (Merge {25, 30} → mean = 27.5): 3 Clusters Remain',
+        desc: 'New 3×3 matrix. Smallest distance is 12 between {1,5} (3) and {15} (slightly closer than 12.5 to {25,30}).',
+        labels: ['{1,5} (3)', '{25,30} (27.5)', '15'],
+        means: [3, 27.5, 15],
+        hl: [0, 2]
+      },
+      {
+        title: 'Step 3 (Merge {1, 5, 15} → mean = 7): 2 Clusters Remain',
+        desc: 'Only 2 clusters left: {1,5,15} (mean 7) and {25,30} (mean 27.5) at distance 20.5.',
+        labels: ['{1,5,15} (7)', '{25,30} (27.5)'],
+        means: [7, 27.5],
+        hl: [0, 1]
+      },
+      {
+        title: 'Step 4 (Final Merge → 1 Cluster): Full Dendrogram Complete!',
+        desc: 'All 5 points merged at distance 20.5. Use the Cut Height slider to slice into any K = 1..5 clusters!',
+        labels: ['{1,5,15,25,30}'],
+        means: [15.2],
+        hl: [-1, -1]
+      }
+    ];
+    let aggStep = 0;
+    function setAggStep(s) {
+      aggStep = Math.max(0, Math.min(aggSteps.length - 1, s));
+      const st = aggSteps[aggStep];
+      document.getElementById('aggInfo').innerHTML = `<strong>${st.title}</strong>${st.desc}`;
+      let html = '<table class="data-table"><thead><tr><th>Cluster</th>' + st.labels.map(l => `<th>${l}</th>`).join('') + '</tr></thead><tbody>';
+      st.means.forEach((m1, i) => {
+        html += `<tr><th>${st.labels[i]}</th>`;
+        st.means.forEach((m2, j) => {
+          const d = Math.abs(m1 - m2);
+          const isHl = (i === st.hl[0] && j === st.hl[1]) || (i === st.hl[1] && j === st.hl[0]);
+          html += `<td class="${isHl ? 'hl-cell' : ''}">${Number.isInteger(d) ? d : d.toFixed(1)}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('aggMatrixWrap').innerHTML = html;
+      drawDendro();
+    }
+    function drawDendro() {
+      const c = document.getElementById('dendroCanvas'), ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      const cut = parseFloat(document.getElementById('cutSlider').value);
+      document.getElementById('cutVal').textContent = cut.toFixed(1);
+      const kCount = cut < 4 ? 5 : cut < 5 ? 4 : cut < 12 ? 3 : cut < 20.5 ? 2 : 1;
+      document.getElementById('cutK').textContent = `${kCount} cluster${kCount > 1 ? 's' : ''}`;
+
+      const xs = [55, 130, 210, 290, 365];
+      const lbls = ['1', '5', '15', '25', '30'];
+      const mapY = d => (H - 35) - (d / 24) * (H - 55);
+
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px Segoe UI';
+      xs.forEach((x, i) => ctx.fillText(lbls[i], x - 5, H - 14));
+
+      const drawLink = (x1, y1, x2, y2, topD, col, txt) => {
+        const ty = mapY(topD);
+        ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 3;
+        ctx.moveTo(x1, mapY(y1)); ctx.lineTo(x1, ty); ctx.lineTo(x2, ty); ctx.lineTo(x2, mapY(y2));
+        ctx.stroke();
+        ctx.fillStyle = col; ctx.font = 'bold 11px Segoe UI';
+        ctx.fillText(txt, (x1 + x2) / 2 - 14, ty - 5);
+      };
+      if (aggStep >= 1) drawLink(xs[0], 0, xs[1], 0, 4, '#16a34a', 'd=4');
+      if (aggStep >= 2) drawLink(xs[3], 0, xs[4], 0, 5, '#ea580c', 'd=5');
+      if (aggStep >= 3) drawLink((xs[0]+xs[1])/2, 4, xs[2], 0, 12, '#7c3aed', 'd=12');
+      if (aggStep >= 4) drawLink(((xs[0]+xs[1])/2 + xs[2])/2, 12, (xs[3]+xs[4])/2, 5, 20.5, '#2563eb', 'd=20.5');
+
+      // Cut line
+      const cy = mapY(cut);
+      ctx.beginPath(); ctx.strokeStyle = '#dc2626'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+      ctx.moveTo(15, cy); ctx.lineTo(W - 15, cy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#dc2626'; ctx.font = 'bold 11px Segoe UI';
+      ctx.fillText(`Cut = ${cut.toFixed(1)} (K=${kCount})`, W - 125, cy - 6);
+    }
+
+    // --- LAB 3: CONFUSION MATRIX ---
+    function calcCM() {
+      const tp = +document.getElementById('tpS').value, tn = +document.getElementById('tnS').value;
+      const fp = +document.getElementById('fpS').value, fn = +document.getElementById('fnS').value;
+      document.getElementById('tpV').textContent = tp; document.getElementById('tnV').textContent = tn;
+      document.getElementById('fpV').textContent = fp; document.getElementById('fnV').textContent = fn;
+      const tot = tp + tn + fp + fn || 1;
+      document.getElementById('mAcc').textContent = ((tp + tn) / tot * 100).toFixed(1) + '%';
+      document.getElementById('mPrec').textContent = (tp / (tp + fp || 1) * 100).toFixed(1) + '%';
+      document.getElementById('mSpec').textContent = (tn / (tn + fp || 1) * 100).toFixed(1) + '%';
+      document.getElementById('mRec').textContent = (tp / (tp + fn || 1) * 100).toFixed(1) + '%';
+    }
+
+    resetMS();
+    setAggStep(0);
+    calcCM();
+
+    initQuiz('quiz10', [
+      {
+        q: 'What happens in Mean Shift if you set the sphere radius r extremely large (r → ∞)?',
+        opts: ['Every point becomes its own cluster', 'All points merge into 1 single cluster (average color)', 'The algorithm becomes O(n)', 'It produces a dendrogram'],
+        ans: 1,
+        exp: 'When r covers the entire dataset, every sphere contains all points, so every point shifts to the global mean (1 cluster).'
+      },
+      {
+        q: 'In the {1, 30, 5, 15, 25} example, after merging {1,5} (mean=3) and {25,30} (mean=27.5), which cluster merges with {15} next?',
+        opts: ['{25, 30} because distance = 12.5', '{1, 5} because distance = |15 − 3| = 12 < 12.5', 'Both merge simultaneously', 'None — it stops at 3 clusters'],
+        ans: 1,
+        exp: '|15 − 3| = 12 is strictly smaller than |27.5 − 15| = 12.5, so {15} merges with {1, 5} to give mean 7.'
+      },
+      {
+        q: 'If tree-bark background pixels are wrongly classified as part of a leopard (positive class), what error is that?',
+        opts: ['True Positive (TP)', 'False Negative (FN)', 'False Positive (FP)', 'True Negative (TN)'],
+        ans: 2,
+        exp: 'Actual = Negative (background), Predicted = Positive (leopard) → False Positive (FP).'
+      }
+    ]);
+  </script>
+</body>
+</html>
