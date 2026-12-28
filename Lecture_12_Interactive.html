@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture 12 — Object Detection: HOG+SVM &amp; Viola-Jones</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill active" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Lecture 12 Contents</h4>
+      <a href="#overview">1. Datasets &amp; Challenges</a>
+      <a href="#hog">2. HOG + SVM (3,780-D)</a>
+      <a href="#lab-hog">Lab 1: HOG Calculator</a>
+      <a href="#iou">3. Sliding Window &amp; IoU</a>
+      <a href="#lab-iou">Lab 2: Draggable IoU</a>
+      <a href="#vj">4. Viola-Jones Detector</a>
+      <a href="#lab-vj">Lab 3: Cascade Scanner</a>
+      <a href="#exam">5. Final Exam Scope</a>
+      <a href="#quiz">6. Self-Check Quiz</a>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <span class="badge">LECTURE 12 · MACHINE VISION</span>
+        <h1>Object Detection: HOG + SVM &amp; Viola-Jones Real-Time Face Detection</h1>
+        <p>Exact 3,780-D HOG pedestrian descriptor derivation, draggable IoU metric playground, and Viola-Jones Haar-like features + Cascade Classifier.</p>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="overview">
+        <h2>1. Object Detection Landscape, Datasets &amp; Challenges</h2>
+        <ul>
+          <li><strong>Match Model Size to Data Size:</strong> Small/moderate datasets &rarr; classical ML (<strong>HOG + SVM</strong>); large multi-class datasets &rarr; Deep CNNs (<strong>YOLO, ResNet</strong>) or Vision Transformers (<strong>DETR</strong>).</li>
+          <li><strong>Standard Datasets:</strong> <strong>PASCAL VOC (2009)</strong> and <strong>COCO</strong> (<em>Common Objects in Context</em>).</li>
+          <li><strong>4 Core Challenges:</strong> (1) <strong>Pose</strong> variation, (2) <strong>Illumination</strong> variation, (3) <strong>Scale</strong> variation, (4) <strong>Occlusion</strong>.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="hog">
+        <h2>2. HOG (Histogram of Oriented Gradients) — Dalal &amp; Triggs</h2>
+        <p>Gradients capture object <strong>geometry/shape</strong> while ignoring flat backgrounds and cancelling out uniform lighting changes (<strong>illumination invariant</strong>). At each pixel, we compute gradient magnitude <em>G</em> and unsigned orientation <em>&theta; &isin; [0&deg;, 180&deg;)</em>, then accumulate magnitudes into <strong>9 bins</strong> (20&deg; width each) per cell.</p>
+
+        <div class="formula">
+          Pedestrian Window (128 &times; 64) &rarr; 16 &times; 8 Cells (8&times;8 px) &rarr; <strong>15 &times; 7 = 105</strong> Overlapping 2&times;2 Blocks &times; (4 &times; 9 = 36) = <strong>3,780 Features!</strong>
+        </div>
+
+        <div class="sketch-box">
+          <img src="sketches/lec12_hog_architecture.png" alt="HOG 3780-D Architecture" />
+          <div class="sketch-caption">Sketch 12.1 — Exact Dalal &amp; Triggs HOG pipeline: Window &rarr; Cells &rarr; Overlapping Blocks &rarr; 3,780-D Vector &rarr; SVM.</div>
+        </div>
+
+        <!-- LAB 1 -->
+        <div class="lab" id="lab-hog">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 1</span>
+            <strong>Interactive HOG Dimension &amp; Design Calculator</strong>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="setHogPreset(128, 64, 8, 2, 9)">Pedestrian (128&times;64)</button>
+            <button class="btn teal" onclick="setHogPreset(128, 128, 8, 2, 9)">Vehicle (128&times;128)</button>
+            <button class="btn orange" onclick="setHogPreset(64, 64, 8, 2, 9)">Face / Square (64&times;64)</button>
+          </div>
+          <div class="controls">
+            <div class="control-group"><label>Height (H): <span id="hogHV">128</span> px</label><input type="range" id="hogH" min="32" max="160" step="16" value="128" oninput="calcHOG()" /></div>
+            <div class="control-group"><label>Width (W): <span id="hogWV">64</span> px</label><input type="range" id="hogW" min="32" max="160" step="16" value="64" oninput="calcHOG()" /></div>
+            <div class="control-group"><label>Cell Size: <span id="hogCV">8</span> px</label><input type="range" id="hogC" min="4" max="16" step="4" value="8" oninput="calcHOG()" /></div>
+            <div class="control-group"><label>Orientation Bins: <span id="hogBV">9</span></label><input type="range" id="hogB" min="6" max="18" step="3" value="9" oninput="calcHOG()" /></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Cells Grid</div><div class="val" id="hogCells">16 &times; 8</div></div>
+            <div class="stat-card"><div class="label">Overlapping 2&times;2 Blocks</div><div class="val" id="hogBlocks">15 &times; 7 = 105</div></div>
+            <div class="stat-card"><div class="label">Features / Block</div><div class="val" id="hogPerBlk">36</div></div>
+            <div class="stat-card"><div class="label">Total HOG Vector</div><div class="val" id="hogTotal" style="color:var(--green);">3,780</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="card" id="iou">
+        <h2>3. Multi-Scale Sliding Window &amp; Intersection over Union (IoU)</h2>
+        <p>Sliding windows at multiple scales (resized to 128&times;64) give HOG <strong>scale invariance</strong>. Detection accuracy is measured using <strong>IoU</strong>:</p>
+        <div class="formula">
+          IoU = <span class="frac"><span class="num">Area(Ground Truth &cap; Predicted)</span><span class="den">Area(Ground Truth &cup; Predicted)</span></span>
+        </div>
+        <div class="sketch-box">
+          <img src="sketches/lec12_iou_sliding_window.png" alt="Multi-Scale Sliding Window and IoU" />
+          <div class="sketch-caption">Sketch 12.2 — Multi-scale sliding window scanning and Intersection over Union (IoU).</div>
+        </div>
+
+        <!-- LAB 2 -->
+        <div class="lab" id="lab-iou">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 2</span>
+            <strong>Draggable IoU Playground (Drag the Orange Predicted Box!)</strong>
+          </div>
+          <p style="margin:0 0 0.6rem;font-size:0.88rem;">Click and drag the <strong>orange Predicted Box</strong> over the <strong>green Ground Truth Box</strong>, or adjust its size below.</p>
+          <div class="controls">
+            <div class="control-group"><label>Predicted Box Width: <span id="pWV">130</span></label><input type="range" id="pW" min="60" max="220" value="130" oninput="drawIoU()" /></div>
+            <div class="control-group"><label>Predicted Box Height: <span id="pHV">130</span></label><input type="range" id="pH" min="60" max="200" value="130" oninput="drawIoU()" /></div>
+            <button class="btn secondary" onclick="snapPerfectIoU()">Snap to 100% Perfect</button>
+          </div>
+          <canvas id="iouCanvas" class="sim" width="760" height="250" style="cursor:grab;"></canvas>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Intersection Area</div><div class="val" id="iouInter">—</div></div>
+            <div class="stat-card"><div class="label">Union Area</div><div class="val" id="iouUnion">—</div></div>
+            <div class="stat-card"><div class="label">IoU Score</div><div class="val" id="iouScore">—</div></div>
+            <div class="stat-card"><div class="label">Verdict (&ge; 0.5)</div><div class="val" id="iouVerdict" style="font-size:0.95rem;">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="card" id="vj">
+        <h2>4. Viola-Jones Real-Time Face Detection (15 FPS on 700 MHz CPU!)</h2>
+        <ol>
+          <li><strong>Haar-Like Features:</strong> White (<code>+1</code>) and Black (<code>-1</code>) rectangular filters (2-rect, 3-rect, 4-rect) capturing face contrasts (dark eyebrows vs. bright forehead, dark eyes flanking bright nose bridge).</li>
+          <li><strong>Integral Image:</strong> Computes the pixel sum of any rectangle of any size in <strong>constant time <em>O</em>(1)</strong>.</li>
+          <li><strong>AdaBoost + Cascade Classifier:</strong> AdaBoost picks the best features; the <strong>Cascade</strong> tests simple features first (e.g., eyes) and <strong>immediately rejects</strong> non-face windows — spending deep compute only on true faces!</li>
+        </ol>
+        <div class="sketch-box">
+          <img src="sketches/lec12_viola_jones.png" alt="Viola-Jones Haar Features and Cascade" />
+          <div class="sketch-caption">Sketch 12.3 — Haar-like facial contrast templates and the Cascade Classifier early-rejection funnel.</div>
+        </div>
+
+        <!-- LAB 3 -->
+        <div class="lab" id="lab-vj">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 3</span>
+            <strong>Viola-Jones Cascade Scanner Simulator</strong>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="startVJScan()">Scan Image with Cascade</button>
+            <button class="btn secondary" onclick="resetVJScan()">Reset</button>
+          </div>
+          <canvas id="vjCanvas" class="sim" width="760" height="230"></canvas>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Windows Scanned</div><div class="val" id="vjScanned">0</div></div>
+            <div class="stat-card"><div class="label">Rejected at Stage 1</div><div class="val" id="vjRej" style="color:var(--red);">0</div></div>
+            <div class="stat-card"><div class="label">Current Stage</div><div class="val" id="vjStage" style="font-size:0.95rem;">Idle</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXAM SCOPE -->
+      <section class="card" id="exam">
+        <h2>5. Final Exam Scope (From Professor's Closing Notes)</h2>
+        <div class="callout exam">
+          <strong>What's on the Final Exam?</strong>
+          Starts from <strong>Convolution</strong> (needed for Sobel gradients, HOG &amp; CNNs) all the way through Edge Detection, LoG/DoG, SIFT, Hough Transform, Clustering (K-Means, Mean Shift, Agglomerative, EM), Eigenfaces, HOG + SVM, Viola-Jones — <strong>plus the 3 LMS videos</strong> (Neural Networks, CNNs, CNN Applications like YOLO).
+        </div>
+      </section>
+
+      <section class="card" id="quiz">
+        <h2>6. Quick Self-Check Quiz</h2>
+        <div id="quiz12"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    // --- LAB 1: HOG CALCULATOR ---
+    function setHogPreset(h, w, c, blk, bins) {
+      document.getElementById('hogH').value = h;
+      document.getElementById('hogW').value = w;
+      document.getElementById('hogC').value = c;
+      document.getElementById('hogB').value = bins;
+      calcHOG();
+    }
+    function calcHOG() {
+      const H = +document.getElementById('hogH').value;
+      const W = +document.getElementById('hogW').value;
+      const C = +document.getElementById('hogC').value;
+      const B = +document.getElementById('hogB').value;
+      document.getElementById('hogHV').textContent = H;
+      document.getElementById('hogWV').textContent = W;
+      document.getElementById('hogCV').textContent = C;
+      document.getElementById('hogBV').textContent = B;
+
+      const cRows = Math.floor(H / C), cCols = Math.floor(W / C);
+      const bRows = Math.max(1, cRows - 1), bCols = Math.max(1, cCols - 1);
+      const nBlocks = bRows * bCols;
+      const perBlk = 4 * B;
+      const total = nBlocks * perBlk;
+
+      document.getElementById('hogCells').textContent = `${cRows} × ${cCols}`;
+      document.getElementById('hogBlocks').textContent = `${bRows} × ${bCols} = ${nBlocks}`;
+      document.getElementById('hogPerBlk').textContent = perBlk;
+      document.getElementById('hogTotal').textContent = total.toLocaleString();
+    }
+
+    // --- LAB 2: DRAGGABLE IoU ---
+    const iouCanvas = document.getElementById('iouCanvas'), iouCtx = iouCanvas.getContext('2d');
+    const gt = { x: 240, y: 55, w: 140, h: 140 };
+    let pred = { x: 300, y: 80, w: 130, h: 130 };
+    let dragging = false, offX = 0, offY = 0;
+
+    function getMouse(e) {
+      const r = iouCanvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (iouCanvas.width / r.width), y: (e.clientY - r.top) * (iouCanvas.height / r.height) };
+    }
+    iouCanvas.addEventListener('mousedown', e => {
+      const m = getMouse(e);
+      if (m.x >= pred.x && m.x <= pred.x + pred.w && m.y >= pred.y && m.y <= pred.y + pred.h) {
+        dragging = true; offX = m.x - pred.x; offY = m.y - pred.y;
+      }
+    });
+    window.addEventListener('mouseup', () => dragging = false);
+    iouCanvas.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const m = getMouse(e);
+      pred.x = Math.max(5, Math.min(iouCanvas.width - pred.w - 5, m.x - offX));
+      pred.y = Math.max(5, Math.min(iouCanvas.height - pred.h - 5, m.y - offY));
+      drawIoU();
+    });
+    function snapPerfectIoU() {
+      document.getElementById('pW').value = gt.w; document.getElementById('pH').value = gt.h;
+      pred = { x: gt.x, y: gt.y, w: gt.w, h: gt.h };
+      drawIoU();
+    }
+    function drawIoU() {
+      pred.w = +document.getElementById('pW').value;
+      pred.h = +document.getElementById('pH').value;
+      document.getElementById('pWV').textContent = pred.w;
+      document.getElementById('pHV').textContent = pred.h;
+
+      iouCtx.clearRect(0, 0, iouCanvas.width, iouCanvas.height);
+      // Ground truth
+      iouCtx.fillStyle = 'rgba(22, 163, 74, 0.25)'; iouCtx.strokeStyle = '#16a34a'; iouCtx.lineWidth = 3;
+      iouCtx.fillRect(gt.x, gt.y, gt.w, gt.h); iouCtx.strokeRect(gt.x, gt.y, gt.w, gt.h);
+      // Predicted
+      iouCtx.fillStyle = 'rgba(234, 88, 12, 0.25)'; iouCtx.strokeStyle = '#ea580c'; iouCtx.lineWidth = 3;
+      iouCtx.fillRect(pred.x, pred.y, pred.w, pred.h); iouCtx.strokeRect(pred.x, pred.y, pred.w, pred.h);
+
+      const ix1 = Math.max(gt.x, pred.x), iy1 = Math.max(gt.y, pred.y);
+      const ix2 = Math.min(gt.x + gt.w, pred.x + pred.w), iy2 = Math.min(gt.y + gt.h, pred.y + pred.h);
+      const iw = Math.max(0, ix2 - ix1), ih = Math.max(0, iy2 - iy1);
+      const inter = iw * ih;
+      const union = gt.w * gt.h + pred.w * pred.h - inter;
+      const iou = inter / (union || 1);
+
+      if (inter > 0) {
+        iouCtx.fillStyle = 'rgba(37, 99, 235, 0.45)'; iouCtx.strokeStyle = '#1e3a8a'; iouCtx.setLineDash([5, 4]);
+        iouCtx.fillRect(ix1, iy1, iw, ih); iouCtx.strokeRect(ix1, iy1, iw, ih); iouCtx.setLineDash([]);
+      }
+      iouCtx.fillStyle = '#14532d'; iouCtx.font = 'bold 12px Segoe UI'; iouCtx.fillText('Ground Truth', gt.x + 6, gt.y - 7);
+      iouCtx.fillStyle = '#9a3412'; iouCtx.fillText('Predicted (Drag Me!)', pred.x + 6, pred.y + pred.h + 15);
+
+      document.getElementById('iouInter').textContent = Math.round(inter).toLocaleString();
+      document.getElementById('iouUnion').textContent = Math.round(union).toLocaleString();
+      document.getElementById('iouScore').textContent = (iou * 100).toFixed(1) + '%';
+      const v = document.getElementById('iouVerdict');
+      v.textContent = iou >= 0.85 ? 'Excellent Match!' : iou >= 0.5 ? 'Good Detection (Pass)' : 'Poor Overlap (Fail)';
+      v.style.color = iou >= 0.5 ? 'var(--green)' : 'var(--red)';
+    }
+
+    // --- LAB 3: VIOLA-JONES CASCADE SCANNER ---
+    const vjCanvas = document.getElementById('vjCanvas'), vjCtx = vjCanvas.getContext('2d');
+    const facePos = { col: 6, row: 1 };
+    let vjTimer = null, vjIdx = 0, vjRejCount = 0;
+    const cols = 10, rows = 3;
+
+    function drawVJBase(activeCol = -1, activeRow = -1, status = '') {
+      const W = vjCanvas.width, H = vjCanvas.height;
+      const cw = W / cols, ch = H / rows;
+      vjCtx.clearRect(0, 0, W, H);
+      // Grid background
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          vjCtx.strokeStyle = '#e2e8f0'; vjCtx.lineWidth = 1;
+          vjCtx.strokeRect(c * cw, r * ch, cw, ch);
+        }
+      }
+      // Draw stylized face in target cell
+      const fx = (facePos.col + 0.5) * cw, fy = (facePos.row + 0.5) * ch;
+      vjCtx.fillStyle = '#fef3c7'; vjCtx.strokeStyle = '#334155'; vjCtx.lineWidth = 2;
+      vjCtx.beginPath(); vjCtx.ellipse(fx, fy, 22, 28, 0, 0, Math.PI * 2); vjCtx.fill(); vjCtx.stroke();
+      vjCtx.fillStyle = '#1e293b';
+      vjCtx.beginPath(); vjCtx.arc(fx - 8, fy - 6, 3.2, 0, Math.PI*2); vjCtx.arc(fx + 8, fy - 6, 3.2, 0, Math.PI*2); vjCtx.fill();
+      vjCtx.beginPath(); vjCtx.arc(fx, fy + 8, 8, 0.15*Math.PI, 0.85*Math.PI); vjCtx.stroke();
+
+      if (activeCol >= 0) {
+        const isFace = (activeCol === facePos.col && activeRow === facePos.row);
+        vjCtx.fillStyle = isFace ? 'rgba(22, 163, 74, 0.25)' : 'rgba(220, 38, 38, 0.22)';
+        vjCtx.strokeStyle = isFace ? '#16a34a' : '#dc2626'; vjCtx.lineWidth = 3;
+        vjCtx.fillRect(activeCol * cw + 2, activeRow * ch + 2, cw - 4, ch - 4);
+        vjCtx.strokeRect(activeCol * cw + 2, activeRow * ch + 2, cw - 4, ch - 4);
+        vjCtx.fillStyle = isFace ? '#14532d' : '#991b1b'; vjCtx.font = 'bold 11px Segoe UI';
+        vjCtx.fillText(status, activeCol * cw + 6, activeRow * ch + 16);
+      }
+    }
+    function resetVJScan() {
+      clearTimeout(vjTimer); vjIdx = 0; vjRejCount = 0;
+      document.getElementById('vjScanned').textContent = 0;
+      document.getElementById('vjRej').textContent = 0;
+      document.getElementById('vjStage').textContent = 'Idle';
+      drawVJBase();
+    }
+    function startVJScan() {
+      resetVJScan();
+      function nextCell() {
+        if (vjIdx >= cols * rows) { document.getElementById('vjStage').textContent = 'Scan Complete!'; return; }
+        const r = Math.floor(vjIdx / cols), c = vjIdx % cols;
+        document.getElementById('vjScanned').textContent = vjIdx + 1;
+        if (c === facePos.col && r === facePos.row) {
+          // Slow down to run stages 1 -> 2 -> 3 -> FACE!
+          const stages = ['Stage 1: Eyes ✓', 'Stage 2: Nose ✓', 'Stage 3: Mouth ✓', 'FACE DETECTED!'];
+          let si = 0;
+          function runStage() {
+            drawVJBase(c, r, stages[si]);
+            document.getElementById('vjStage').textContent = stages[si];
+            si++;
+            if (si < stages.length) vjTimer = setTimeout(runStage, 480);
+            else { vjIdx++; vjTimer = setTimeout(nextCell, 700); }
+          }
+          runStage();
+        } else {
+          vjRejCount++;
+          document.getElementById('vjRej').textContent = vjRejCount;
+          document.getElementById('vjStage').textContent = 'Stage 1 FAIL (Fast Skip)';
+          drawVJBase(c, r, 'Skip!');
+          vjIdx++;
+          vjTimer = setTimeout(nextCell, 75);
+        }
+      }
+      nextCell();
+    }
+
+    calcHOG();
+    drawIoU();
+    drawVJBase();
+
+    initQuiz('quiz12', [
+      {
+        q: 'In Dalal & Triggs pedestrian HOG (128×64 window, 8×8 cells, overlapping 2×2 blocks, 9 bins), what is the exact feature vector length?',
+        opts: ['1,152', '2,560', '3,780', '4,096'],
+        ans: 2,
+        exp: '16×8 cells → 15×7 = 105 overlapping 2×2 blocks × (4 cells × 9 bins = 36) = 3,780 features!'
+      },
+      {
+        q: 'Why is HOG invariant to illumination changes?',
+        opts: ['It uses raw RGB pixel colors', 'It computes image gradients (pixel differences) + block normalization', 'It uses an Integral Image', 'It subtracts the average face'],
+        ans: 1,
+        exp: 'Gradients measure local differences between neighboring pixels, cancelling out uniform brightness shifts.'
+      },
+      {
+        q: 'What makes Viola-Jones fast enough for 15 FPS real-time face detection on a 700 MHz CPU?',
+        opts: ['A 5D Hough accumulator', 'Integral Image O(1) sums + Cascade Classifier early rejection of non-face windows', 'Deep Convolutional Neural Networks', 'Mean Shift clustering'],
+        ans: 1,
+        exp: 'Integral Images make Haar features O(1), and the Cascade immediately rejects ~99% of background windows at Stage 1.'
+      }
+    ]);
+  </script>
+</body>
+</html>
