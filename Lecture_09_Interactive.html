@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture 9 — Keypoints, Image Stitching &amp; Hough Transform</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html">Final Revision</a>
+      <a class="nav-pill active" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Lecture 9 Contents</h4>
+      <a href="#sift">1. SIFT &amp; RANSAC</a>
+      <a href="#stitching">2. Panorama Stitching</a>
+      <a href="#lab-blend">Lab 1: Alpha Blending</a>
+      <a href="#hough-line">3. Hough Line Transform</a>
+      <a href="#lab-hough">Lab 2: Live Hough Space</a>
+      <a href="#hough-circle">4. Circles &amp; Ellipses</a>
+      <a href="#lab-mem">Lab 3: Memory Explorer</a>
+      <a href="#quiz">5. Self-Check Quiz</a>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <span class="badge">LECTURE 9 · MACHINE VISION</span>
+        <h1>Keypoint Matching, RANSAC, Image Stitching &amp; Hough Transform</h1>
+        <p>From SIFT 128-D descriptors and seamless panoramas to 2D/3D/5D Hough parameter voting and memory complexity.</p>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="sift">
+        <h2>1. Keypoint Detection, SIFT &amp; RANSAC</h2>
+        <p>Describing an object by all its edges is noisy and bulky. Describing it by distinctive <strong>keypoints (corners)</strong> — e.g., 4 corners for a rectangle or key points on a motorbike — makes matching across views compact and reliable.</p>
+        <ul>
+          <li><strong>SIFT (David Lowe):</strong> Extracts a <strong>128-element feature vector</strong> per keypoint, invariant to <strong>(1) Scale</strong>, <strong>(2) Rotation/Pose</strong>, and <strong>(3) Illumination</strong>.</li>
+          <li><strong>Feature Matching:</strong> Compare vectors between Image 1 and Image 2 (e.g., <em>Middlebury 2-camera stereo dataset</em>) using <strong>Euclidean Distance</strong> or <strong>Cosine Similarity</strong>.</li>
+          <li><strong>Outliers &amp; RANSAC:</strong> Matching is never 100% accurate. <strong>RANSAC</strong> randomly samples a minimal set of matches, estimates the geometric transformation, warps all points, measures error, rejects high-error <strong>outliers</strong>, and stops at the minimum error (maximum inliers).</li>
+        </ul>
+        <div class="callout exam">
+          <strong>Exam Focus</strong>
+          The professor noted that SIFT and keypoint detection/matching frequently carry <strong>at least 10 marks</strong> on the final exam.
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="stitching">
+        <h2>2. Panorama Image Stitching &amp; Alpha Blending</h2>
+        <p>Pipeline: <strong>Detect Keypoints &rarr; SIFT (128-D) &rarr; Feature Matching &rarr; RANSAC &rarr; Projective Warp &rarr; Illumination Blending</strong>.</p>
+        <table class="data-table">
+          <thead>
+            <tr><th>Property</th><th>Affine Transform</th><th>Projective Transform (Homography)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Parameters</strong></td><td>6 parameters</td><td>8 parameters</td></tr>
+            <tr><td><strong>Rectangle becomes</strong></td><td>Parallelogram (parallel lines stay parallel)</td><td><strong>Trapezium</strong> (matches human eye &amp; camera perspective)</td></tr>
+            <tr><td><strong>Stitching Quality</strong></td><td>Misaligned edges / offset seams</td><td><strong>Accurate alignment</strong> across camera angles</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Fixing Illumination Seams in the Overlapping Region</h3>
+        <p>Even with the same camera, changing angle changes illumination. Gamma correction only shifts brightness globally; instead, we smoothly blend pixels inside the overlap using decaying exponential weights <em>w<sub>L</sub> &prop; e<sup>&minus;&alpha;x</sup></em> and <em>w<sub>R</sub> &prop; e<sup>&minus;&alpha;(W&minus;x)</sup></em>:</p>
+        <div class="formula">
+          <em>I</em><sub>out</sub>(<em>x, y</em>) =
+          <span class="frac"><span class="num"><em>w<sub>L</sub> &middot; I<sub>L</sub></em>(<em>x, y</em>) + <em>w<sub>R</sub> &middot; I<sub>R</sub></em>(<em>x', y'</em>)</span><span class="den"><em>w<sub>L</sub></em> + <em>w<sub>R</sub></em></span></span>
+        </div>
+        <p>Dividing by (<em>w<sub>L</sub> + w<sub>R</sub></em>) guarantees the normalized weights always sum to <strong>1</strong> (no brightness overflow).</p>
+
+        <div class="sketch-box">
+          <img src="sketches/lec09_stitching_blending.png" alt="Image Stitching and Exponential Alpha Blending" />
+          <div class="sketch-caption">Sketch 9.1 — Affine vs. Projective warping and exponential alpha blending weights.</div>
+        </div>
+
+        <!-- LAB 1 -->
+        <div class="lab" id="lab-blend">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 1</span>
+            <strong>Exponential Alpha Blending Simulator</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group">
+              <label>Decay Steepness (&alpha;): <span id="alphaVal">3.5</span></label>
+              <input type="range" id="alphaSlider" min="0.5" max="10" step="0.5" value="3.5" oninput="drawBlend()" />
+            </div>
+            <div class="control-group">
+              <label>Brightness Diff (Left vs Right): <span id="diffVal">70</span></label>
+              <input type="range" id="diffSlider" min="0" max="120" step="5" value="70" oninput="drawBlend()" />
+            </div>
+            <button class="btn secondary" id="toggleBlendBtn" onclick="toggleHardSeam()">Compare: Hard Seam vs Blended</button>
+          </div>
+          <div class="canvas-row">
+            <canvas id="blendCanvas" class="sim" width="440" height="210"></canvas>
+            <canvas id="weightCanvas" class="sim" width="440" height="210"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="card" id="hough-line">
+        <h2>3. Hough Transform for Line Detection (2D)</h2>
+        <p>Used for road lane detection in self-driving cars and recovering scene geometry (while curved lanes use parametric <strong>B&eacute;zier curves</strong> with control points <em>P<sub>0</sub>, P<sub>1</sub>, P<sub>2</sub>, P<sub>3</sub></em>). Starting from an <strong>Edge Map</strong>, we represent every line in polar form (avoiding infinite vertical slopes):</p>
+        <div class="formula">
+          &rho; = <em>x</em> cos(&theta;) + <em>y</em> sin(&theta;), &nbsp;&nbsp; &theta; &isin; [0&deg;, 180&deg;]
+        </div>
+        <pre class="code"><span class="cm">// Hough Transform for Line Detection</span>
+Initialize 2D matrix H[rho_max, 181] = 0
+<span class="kw">For each</span> edge point (x, y) <span class="kw">in</span> EdgeMap:
+    <span class="kw">For</span> theta = 0 <span class="kw">to</span> 180:
+        rho = round(x * cos(theta) + y * sin(theta))
+        H[rho, theta] = H[rho, theta] + 1   <span class="cm">// Cast vote!</span>
+Find <span class="fn">Local Maxima</span> (rho*, theta*) in H above threshold</pre>
+
+        <div class="sketch-box">
+          <img src="sketches/lec09_hough_line.png" alt="Hough Transform for Line Detection" />
+          <div class="sketch-caption">Sketch 9.2 — Edge points map to sinusoids in (&theta;, &rho;) space; collinear points intersect at one peak.</div>
+        </div>
+
+        <!-- LAB 2 -->
+        <div class="lab" id="lab-hough">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 2</span>
+            <strong>Click-to-Vote Hough Transform Playground</strong>
+          </div>
+          <p style="margin:0 0 0.7rem;font-size:0.9rem;">Click anywhere on the <strong>Image Space</strong> canvas to place edge points and watch their sinusoidal voting curves intersect in <strong>Parameter Space (&theta;, &rho;)</strong>!</p>
+          <div class="controls">
+            <button class="btn" onclick="loadHoughPreset('diag')">Preset: Diagonal Line</button>
+            <button class="btn teal" onclick="loadHoughPreset('cross')">Preset: Two Crossing Lines</button>
+            <button class="btn orange" onclick="loadHoughPreset('noisy')">Preset: Segment + Noise</button>
+            <button class="btn secondary" onclick="clearHough()">Clear Points</button>
+          </div>
+          <div class="canvas-row">
+            <div>
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:0.3rem;">Image Space (Click to add edge points)</div>
+              <canvas id="houghImg" class="sim" width="400" height="280" style="cursor:crosshair;"></canvas>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:0.85rem;margin-bottom:0.3rem;">Hough Parameter Space (&theta; &isin; [0&deg;,180&deg;], &rho;)</div>
+              <canvas id="houghSpace" class="sim" width="400" height="280"></canvas>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Edge Points</div><div class="val" id="hPts">0</div></div>
+            <div class="stat-card"><div class="label">Top Peak &theta;*</div><div class="val" id="hTheta">—</div></div>
+            <div class="stat-card"><div class="label">Top Peak &rho;*</div><div class="val" id="hRho">—</div></div>
+            <div class="stat-card"><div class="label">Max Votes</div><div class="val" id="hVotes">0</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="card" id="hough-circle">
+        <h2>4. Hough Transform for Circles (3D) &amp; Ellipses (5D)</h2>
+        <h3>Circle Detection (3D Tensor <em>H[a, b, r]</em>)</h3>
+        <p>Essential for applications like <strong>Iris Recognition</strong> (works even when partially hidden by eyelids). Parametric form: <em>a = x &minus; r cos(&theta;)</em>, <em>b = y &minus; r sin(&theta;)</em> for &theta; &isin; [0&deg;, 359&deg;].</p>
+        <pre class="code"><span class="cm">// Hough Transform for Circle Detection</span>
+Initialize 3D tensor H[a_max, b_max, r_max] = 0
+<span class="kw">For each</span> edge point (x, y) <span class="kw">in</span> EdgeMap:
+    <span class="kw">For</span> r = 1 <span class="kw">to</span> 500:
+        <span class="kw">For</span> theta = 0 <span class="kw">to</span> 359:
+            a = round(x - r * cos(theta))
+            b = round(y - r * sin(theta))
+            H[a, b, r] = H[a, b, r] + 1
+Check 3D Local Maxima against <span class="fn">26 neighbors</span> (8 same + 9 above + 9 below)</pre>
+
+        <h3>Ellipse Detection (5D Accumulator — Memory Explosion!)</h3>
+        <p>An ellipse needs <strong>5 parameters</strong>: center (<em>a, b</em>), semi-axes (<em>r<sub>1</sub>, r<sub>2</sub></em>), and rotation angle <em>&phi;</em>. A classical 5D accumulator requires <strong>trillions of cells (~45 TB)</strong> — completely impractical unless we <strong>fix known parameters</strong> (like <em>r<sub>1</sub>, r<sub>2</sub></em>) to reduce dimensionality.</p>
+
+        <div class="sketch-box">
+          <img src="sketches/lec09_hough_circle_ellipse.png" alt="Circle Hough 3D Tensor and Memory Explosion" />
+          <div class="sketch-caption">Sketch 9.3 — Circle voting, 26-neighbor 3D local maximum, and log-scale memory comparison.</div>
+        </div>
+
+        <!-- LAB 3 -->
+        <div class="lab" id="lab-mem">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 3</span>
+            <strong>Hough Memory &amp; Complexity Explorer</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group">
+              <label>Grid Dimension (a, b, r max): <span id="dimVal">500</span></label>
+              <input type="range" id="dimSlider" min="100" max="800" step="50" value="500" oninput="updateMem()" />
+            </div>
+            <div class="control-group">
+              <label>Angle Bins (&theta; / &phi;): <span id="angVal">180</span></label>
+              <input type="range" id="angSlider" min="90" max="360" step="30" value="180" oninput="updateMem()" />
+            </div>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="fixAxes" onchange="updateMem()" /> Fix Ellipse r<sub>1</sub>, r<sub>2</sub> (5D &rarr; 3D)
+            </label>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Line (2D)</div><div class="val" id="memLine" style="color:var(--green);">—</div></div>
+            <div class="stat-card"><div class="label">Circle (3D)</div><div class="val" id="memCircle" style="color:var(--orange);">—</div></div>
+            <div class="stat-card"><div class="label">Ellipse</div><div class="val" id="memEllipse" style="color:var(--red);">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ -->
+      <section class="card" id="quiz">
+        <h2>5. Quick Self-Check Quiz</h2>
+        <div id="quiz9"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    // --- LAB 1: ALPHA BLENDING ---
+    let hardSeam = false;
+    function toggleHardSeam() {
+      hardSeam = !hardSeam;
+      document.getElementById('toggleBlendBtn').textContent = hardSeam ? 'Mode: Hard Seam (Click to Blend)' : 'Mode: Smooth Blended (Click for Hard Seam)';
+      drawBlend();
+    }
+    function drawBlend() {
+      const alpha = parseFloat(document.getElementById('alphaSlider').value);
+      const diff = parseFloat(document.getElementById('diffSlider').value);
+      document.getElementById('alphaVal').textContent = alpha.toFixed(1);
+      document.getElementById('diffVal').textContent = diff;
+
+      const c1 = document.getElementById('blendCanvas'), ctx1 = c1.getContext('2d');
+      const W = c1.width, H = c1.height;
+      ctx1.clearRect(0, 0, W, H);
+      const ovStart = 140, ovEnd = 300;
+      const baseL = 195, baseR = Math.max(40, 195 - diff);
+
+      for (let x = 0; x < W; x++) {
+        let val;
+        if (x < ovStart) val = baseL;
+        else if (x > ovEnd) val = baseR;
+        else {
+          const t = (x - ovStart) / (ovEnd - ovStart);
+          if (hardSeam) val = t < 0.5 ? baseL : baseR;
+          else {
+            const wL = Math.exp(-alpha * t), wR = Math.exp(-alpha * (1 - t));
+            val = (wL * baseL + wR * baseR) / (wL + wR);
+          }
+        }
+        const r = Math.round(val * 0.85), g = Math.round(val * 0.95), b = Math.round(Math.min(255, val * 1.15));
+        ctx1.fillStyle = `rgb(${r},${g},${b})`;
+        ctx1.fillRect(x, 32, 1, H - 56);
+      }
+      ctx1.strokeStyle = '#0d9488'; ctx1.setLineDash([5, 4]); ctx1.lineWidth = 2;
+      ctx1.strokeRect(ovStart, 32, ovEnd - ovStart, H - 56);
+      ctx1.setLineDash([]);
+      ctx1.fillStyle = '#0f172a'; ctx1.font = 'bold 12px Segoe UI';
+      ctx1.fillText('Left Image', 35, 22);
+      ctx1.fillText('Overlap Region', 175, 22);
+      ctx1.fillText('Right Image', 335, 22);
+      ctx1.fillText(hardSeam ? 'Visible intensity seam!' : 'Smooth transition (no seam!)', 125, H - 8);
+
+      // Weight curves
+      const c2 = document.getElementById('weightCanvas'), ctx2 = c2.getContext('2d');
+      const W2 = c2.width, H2 = c2.height;
+      ctx2.clearRect(0, 0, W2, H2);
+      const pad = 34;
+      ctx2.strokeStyle = '#cbd5e1'; ctx2.lineWidth = 1;
+      ctx2.strokeRect(pad, 20, W2 - pad * 1.5, H2 - 50);
+
+      const plot = (fn, col) => {
+        ctx2.beginPath(); ctx2.strokeStyle = col; ctx2.lineWidth = 2.5;
+        for (let i = 0; i <= 100; i++) {
+          const t = i / 100;
+          const x = pad + t * (W2 - pad * 1.5);
+          const y = (H2 - 30) - fn(t) * (H2 - 55);
+          i === 0 ? ctx2.moveTo(x, y) : ctx2.lineTo(x, y);
+        }
+        ctx2.stroke();
+      };
+      plot(t => { const wL = Math.exp(-alpha*t), wR = Math.exp(-alpha*(1-t)); return wL/(wL+wR); }, '#2563eb');
+      plot(t => { const wL = Math.exp(-alpha*t), wR = Math.exp(-alpha*(1-t)); return wR/(wL+wR); }, '#ea580c');
+      ctx2.fillStyle = '#2563eb'; ctx2.font = 'bold 12px Segoe UI'; ctx2.fillText('wL (Left)', pad + 8, 38);
+      ctx2.fillStyle = '#ea580c'; ctx2.fillText('wR (Right)', W2 - 95, 38);
+      ctx2.fillStyle = '#475569'; ctx2.fillText('Normalized Weight Curves (wL + wR = 1)', 95, H2 - 8);
+    }
+
+    // --- LAB 2: HOUGH LINE PLAYGROUND ---
+    let houghPts = [];
+    const hImg = document.getElementById('houghImg');
+    const hSpc = document.getElementById('houghSpace');
+    hImg.addEventListener('click', e => {
+      const rect = hImg.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (hImg.width / rect.width);
+      const y = (e.clientY - rect.top) * (hImg.height / rect.height);
+      houghPts.push({ x, y });
+      renderHough();
+    });
+    function clearHough() { houghPts = []; renderHough(); }
+    function loadHoughPreset(type) {
+      houghPts = [];
+      if (type === 'diag') {
+        for (let i = 0; i < 6; i++) houghPts.push({ x: 60 + i * 52, y: 230 - i * 36 });
+      } else if (type === 'cross') {
+        for (let i = 0; i < 5; i++) houghPts.push({ x: 60 + i * 65, y: 220 - i * 40 });
+        for (let i = 0; i < 5; i++) houghPts.push({ x: 65 + i * 65, y: 60 + i * 40 });
+      } else {
+        for (let i = 0; i < 6; i++) houghPts.push({ x: 80 + i * 42, y: 120 + i * 18 });
+        houghPts.push({ x: 50, y: 240 }, { x: 350, y: 50 }, { x: 200, y: 40 });
+      }
+      renderHough();
+    }
+    function renderHough() {
+      const ctxI = hImg.getContext('2d'), ctxS = hSpc.getContext('2d');
+      const W = hImg.width, H = hImg.height;
+      ctxI.clearRect(0, 0, W, H);
+      ctxS.clearRect(0, 0, W, H);
+
+      // Grid
+      ctxI.strokeStyle = '#e2e8f0'; ctxI.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) { ctxI.beginPath(); ctxI.moveTo(x, 0); ctxI.lineTo(x, H); ctxI.stroke(); }
+      for (let y = 0; y < H; y += 40) { ctxI.beginPath(); ctxI.moveTo(0, y); ctxI.lineTo(W, y); ctxI.stroke(); }
+
+      const maxRho = Math.hypot(W, H);
+      const acc = {};
+      let bestKey = null, bestVotes = 0, bestTh = 0, bestRho = 0;
+      const palette = ['#dc2626', '#16a34a', '#7c3aed', '#ea580c', '#0d9488', '#2563eb'];
+
+      // Draw sinusoids & accumulate
+      houghPts.forEach((p, idx) => {
+        ctxS.beginPath();
+        ctxS.strokeStyle = palette[idx % palette.length];
+        ctxS.lineWidth = 1.6;
+        for (let th = 0; th <= 180; th += 2) {
+          const rad = th * Math.PI / 180;
+          const rho = p.x * Math.cos(rad) + p.y * Math.sin(rad);
+          const rhoBin = Math.round(rho / 8) * 8;
+          const thBin = Math.round(th / 4) * 4;
+          const key = `${thBin},${rhoBin}`;
+          acc[key] = (acc[key] || 0) + 1;
+          if (acc[key] > bestVotes) { bestVotes = acc[key]; bestKey = key; bestTh = thBin; bestRho = rhoBin; }
+          const sx = (th / 180) * W;
+          const sy = H / 2 - (rho / maxRho) * (H / 2 - 12);
+          th === 0 ? ctxS.moveTo(sx, sy) : ctxS.lineTo(sx, sy);
+        }
+        ctxS.stroke();
+      });
+
+      // Draw detected line if >=2 votes
+      if (bestVotes >= 2) {
+        const rad = bestTh * Math.PI / 180;
+        ctxI.beginPath(); ctxI.strokeStyle = '#2563eb'; ctxI.lineWidth = 3;
+        if (Math.abs(Math.sin(rad)) > 0.1) {
+          const y0 = bestRho / Math.sin(rad);
+          const y1 = (bestRho - W * Math.cos(rad)) / Math.sin(rad);
+          ctxI.moveTo(0, y0); ctxI.lineTo(W, y1);
+        } else {
+          const x0 = bestRho / Math.cos(rad);
+          ctxI.moveTo(x0, 0); ctxI.lineTo(x0, H);
+        }
+        ctxI.stroke();
+
+        // Peak circle in Hough space
+        const px = (bestTh / 180) * W;
+        const py = H / 2 - (bestRho / maxRho) * (H / 2 - 12);
+        ctxS.beginPath(); ctxS.arc(px, py, 7, 0, Math.PI * 2);
+        ctxS.fillStyle = '#0f172a'; ctxS.fill();
+        ctxS.strokeStyle = '#38bdf8'; ctxS.lineWidth = 2.5; ctxS.stroke();
+      }
+
+      // Draw points
+      houghPts.forEach((p, idx) => {
+        ctxI.beginPath(); ctxI.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+        ctxI.fillStyle = palette[idx % palette.length]; ctxI.fill();
+        ctxI.strokeStyle = '#fff'; ctxI.lineWidth = 1.5; ctxI.stroke();
+      });
+
+      document.getElementById('hPts').textContent = houghPts.length;
+      document.getElementById('hTheta').textContent = bestVotes >= 2 ? `${bestTh}°` : '—';
+      document.getElementById('hRho').textContent = bestVotes >= 2 ? `${bestRho} px` : '—';
+      document.getElementById('hVotes').textContent = bestVotes;
+    }
+
+    // --- LAB 3: MEMORY EXPLORER ---
+    function fmtBytes(b) {
+      if (b >= 1e12) return (b / 1e12).toFixed(2) + ' TB';
+      if (b >= 1e9) return (b / 1e9).toFixed(2) + ' GB';
+      if (b >= 1e6) return (b / 1e6).toFixed(1) + ' MB';
+      return (b / 1e3).toFixed(1) + ' KB';
+    }
+    function updateMem() {
+      const D = parseInt(document.getElementById('dimSlider').value);
+      const A = parseInt(document.getElementById('angSlider').value);
+      const fix = document.getElementById('fixAxes').checked;
+      document.getElementById('dimVal').textContent = D;
+      document.getElementById('angVal').textContent = A;
+
+      const lineB = D * A * 4;
+      const circB = D * D * D * 4;
+      const ellB = fix ? (D * D * A * 4) : (Math.pow(D, 4) * A * 4);
+      document.getElementById('memLine').textContent = fmtBytes(lineB);
+      document.getElementById('memCircle').textContent = fmtBytes(circB);
+      document.getElementById('memEllipse').textContent = fmtBytes(ellB) + (fix ? ' (3D Fixed!)' : ' (5D!)');
+    }
+
+    drawBlend();
+    loadHoughPreset('diag');
+    updateMem();
+
+    initQuiz('quiz9', [
+      {
+        q: 'Which geometric transformation accurately aligns overlapping camera photos for panorama stitching?',
+        opts: ['Affine (6 params — parallelogram)', 'Projective / Homography (8 params — trapezium)', 'Translation only (2 params)', 'Gamma correction'],
+        ans: 1,
+        exp: 'Human eyes and cameras project 3D scenes projectively (turning rectangles into trapeziums), so Projective alignment avoids the offset mismatches of Affine.'
+      },
+      {
+        q: 'How many neighboring cells must be checked to confirm a 3D local maximum in Circle Hough Transform?',
+        opts: ['8 neighbors', '18 neighbors', '26 neighbors', '36 neighbors'],
+        ans: 2,
+        exp: 'A 3×3×3 cube has 27 cells: the center cell plus 8 in the same slice, 9 above, and 9 below = 26 neighbors.'
+      },
+      {
+        q: 'Why is classical 5D Hough Transform impractical for general ellipse detection?',
+        opts: ['Ellipses have no parametric equation', 'It requires trillions of accumulator cells (~45 TB of memory)', 'It cannot detect partial ellipses', 'Edges disappear on ellipses'],
+        ans: 1,
+        exp: '5 parameters (a, b, r1, r2, phi) cause an exponential memory explosion unless parameters like r1 and r2 are fixed beforehand.'
+      }
+    ]);
+  </script>
+</body>
+</html>
