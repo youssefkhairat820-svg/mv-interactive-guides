@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video 1 — Neural Networks &amp; Deep Learning Fundamentals</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill active" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Video 1 Contents</h4>
+      <a href="#neuron">1. Neuron &amp; Perceptron</a>
+      <a href="#mlp">2. Multi-Layer &amp; Matrix Form</a>
+      <a href="#softmax">3. Softmax &amp; Loss</a>
+      <a href="#lab-sm">Lab 1: Softmax Explorer</a>
+      <a href="#deep">4. Deep vs. Shallow</a>
+      <a href="#train">5. Overfitting, ReLU &amp; Dropout</a>
+      <a href="#lab-act">Lab 2: Vanishing Gradient</a>
+      <a href="#quiz">6. Self-Check Quiz</a>
+    </aside>
+
+    <main>
+      <div class="hero" style="background:linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #2563eb 100%);">
+        <span class="badge">LMS VIDEO 1 · 10 NEURAL NETWORK - SOUND.MP4</span>
+        <h1>Neural Networks &amp; Deep Learning Fundamentals</h1>
+        <p>From biological neurons, Perceptrons, and matrix GPU forward passes to Softmax, Deep vs. Shallow networks, Vanishing Gradients (ReLU), Dropout, and Normalization.</p>
+      </div>
+
+      <section class="card" id="neuron">
+        <h2>1. Artificial Neuron, Perceptron &amp; Image Input</h2>
+        <p>Inspired by biological brain neurons, an <strong>Artificial Neuron (Perceptron)</strong> takes input vector <em>x = [x<sub>1</sub>, &dots;, x<sub>n</sub>]</em>, multiplies by weights <em>w</em>, adds bias <em>b</em>, and passes <em>z = w<sup>T</sup>x + b</em> through an <strong>Activation Function</strong> &sigma;(<em>z</em>).</p>
+        <ul>
+          <li><strong>Image Input Representation:</strong> Flatten a 15&times;15 (225) or 16&times;16 (256) pixel image into a 1D input vector &rarr; output layer has 1 node per category (e.g., <strong>10 output flags</strong> for handwritten digits 0–9).</li>
+          <li><strong>Perceptron Limitation:</strong> A single Perceptron is a <strong>linear classifier</strong> — it only separates <strong>2 linearly separable classes</strong>. Overlapping or non-linear boundaries (e.g., XOR) require <strong>Multi-Layer Neural Networks</strong>!</li>
+        </ul>
+      </section>
+
+      <section class="card" id="mlp">
+        <h2>2. Multi-Layer Networks &amp; Matrix Representation</h2>
+        <p><strong>Deep = Many Hidden Layers.</strong> Instead of computing one neuron at a time, we pack layer weights into matrices <em>W<sub>1</sub>, W<sub>2</sub>, &dots;</em> and biases <em>b<sub>1</sub>, b<sub>2</sub>, &dots;</em>:</p>
+        <div class="formula">
+          <em>a</em><sub>1</sub> = &sigma;(<em>W</em><sub>1</sub><em>x</em> + <em>b</em><sub>1</sub>), &nbsp;&nbsp;
+          <em>a</em><sub>2</sub> = &sigma;(<em>W</em><sub>2</sub><em>a</em><sub>1</sub> + <em>b</em><sub>2</sub>), &nbsp;&nbsp; &dots;
+        </div>
+        <p><strong>Why Matrix Form Matters:</strong> Matrix multiplications run in parallel on <strong>GPUs</strong> — without parallel matrix ops, training deep networks would take years!</p>
+      </section>
+
+      <section class="card" id="softmax">
+        <h2>3. Softmax Output Layer &amp; Loss Optimization</h2>
+        <p>Raw output scores (logits) <em>z<sub>1</sub>, &dots;, z<sub>C</sub></em> are converted into class probabilities via <strong>Softmax</strong>:</p>
+        <div class="formula">
+          <em>y<sub>i</sub></em> = <span class="frac"><span class="num"><em>e<sup>z<sub>i</sub></sup></em></span><span class="den">&sum;<sub><em>j</em>=1..<em>C</em></sub> <em>e<sup>z<sub>j</sub></sup></em></span></span>
+          &nbsp;&rArr;&nbsp; <em>y<sub>i</sub></em> &isin; [0, 1], &nbsp; &sum; <em>y<sub>i</sub></em> = 1, &nbsp; <strong>differentiable!</strong>
+        </div>
+        <ul>
+          <li><strong>Prediction:</strong> Pick the class with the <strong>maximum Softmax probability</strong>.</li>
+          <li><strong>Training:</strong> Compute total <strong>Loss</strong> <em>L(&theta;) = &sum; L<sub>i</sub></em> (distance between network output and one-hot target vector) across all training samples, then minimize via <strong>Gradient Descent + Backpropagation</strong>.</li>
+        </ul>
+
+        <div class="lab" id="lab-sm">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 1</span>
+            <strong>Live Softmax Probability Calculator</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group"><label>Logit z<sub>1</sub> (Cat): <span id="z1V">2.5</span></label><input type="range" id="z1" min="-4" max="6" step="0.5" value="2.5" oninput="calcSM()" /></div>
+            <div class="control-group"><label>Logit z<sub>2</sub> (Dog): <span id="z2V">0.5</span></label><input type="range" id="z2" min="-4" max="6" step="0.5" value="0.5" oninput="calcSM()" /></div>
+            <div class="control-group"><label>Logit z<sub>3</sub> (Car): <span id="z3V">-1.0</span></label><input type="range" id="z3" min="-4" max="6" step="0.5" value="-1.0" oninput="calcSM()" /></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">P(Cat)</div><div class="val" id="p1">—</div></div>
+            <div class="stat-card"><div class="label">P(Dog)</div><div class="val" id="p2">—</div></div>
+            <div class="stat-card"><div class="label">P(Car)</div><div class="val" id="p3">—</div></div>
+            <div class="stat-card"><div class="label">Sum / Prediction</div><div class="val" id="pSum" style="color:var(--green);font-size:0.95rem;">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="deep">
+        <h2>4. Universal Approximation vs. Deep (Thin &amp; Tall) Networks</h2>
+        <p>The <strong>Universal Approximation Theorem</strong> proves a single hidden layer can theoretically represent any continuous function. <em>However</em>, empirical experiments show <strong>Thin &amp; Tall (Deep)</strong> networks massively outperform <strong>Fat &amp; Short (Shallow)</strong> networks:</p>
+        <table class="data-table">
+          <thead><tr><th>Architecture</th><th>Shape</th><th>Error Rate</th><th>Why?</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Shallow (Fat &amp; Short)</strong></td><td>1 hidden layer &times; 3,772 nodes</td><td><strong>22%</strong> (higher!)</td><td>Needs hand-crafted strong features; poor hierarchy</td></tr>
+            <tr><td><strong>Deep (Thin &amp; Tall)</strong></td><td>5 hidden layers &times; 2,000 nodes</td><td><strong>17%</strong> (better!)</td><td>Each layer learns a new level of abstraction automatically!</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" id="train">
+        <h2>5. Overfitting, Vanishing Gradients (ReLU), Dropout &amp; Normalization</h2>
+        <ul>
+          <li><strong>Train / Validation / Test Split:</strong> Good training accuracy + bad testing accuracy = <strong>Overfitting</strong>. Use <strong>Validation Data</strong> to tune hyperparameters and stop training as soon as validation error rises!</li>
+          <li><strong>Vanishing Gradient Problem:</strong> Sigmoid and Tanh flatten out (saturate) far from 0 &rarr; derivative &approx; 0 &rArr; <strong>weights stop updating</strong>! <strong>Fix: ReLU</strong> (<em>f(x) = max(0, x)</em> — plus Leaky ReLU, Maxout, ELU).</li>
+          <li><strong>Dropout:</strong> Randomly drops/zeroes neurons during training so the effective sub-network changes every iteration &rarr; strongly reduces <strong>overfitting</strong>.</li>
+          <li><strong>Weight Initialization:</strong> Small <strong>zero-centered Gaussian</strong> values (e.g., [&minus;0.5, +0.5]) so activations don't saturate on step 1.</li>
+          <li><strong>Data Normalization:</strong> Center every feature around 0 and scale by variance:
+            <div class="formula"><em>x</em><sub>norm</sub> = <span class="frac"><span class="num"><em>x</em> &minus; &mu;</span><span class="den">&sigma; + &epsilon;</span></span> &nbsp;&nbsp;(&epsilon; prevents division by zero!)</div>
+          </li>
+        </ul>
+
+        <div class="lab" id="lab-act">
+          <div class="lab-header">
+            <span class="lab-tag" style="background:var(--teal);">Interactive Lab 2</span>
+            <strong>Activation &amp; Vanishing Gradient Explorer</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group"><label>Input z: <span id="actZV">4.0</span></label><input type="range" id="actZ" min="-6" max="6" step="0.2" value="4.0" oninput="calcAct()" /></div>
+            <select id="actType" onchange="calcAct()" style="padding:0.45rem;border-radius:8px;font-weight:700;">
+              <option value="sigmoid">Sigmoid σ(z)</option>
+              <option value="tanh">Tanh(z)</option>
+              <option value="relu">ReLU max(0, z)</option>
+              <option value="lrelu">Leaky ReLU (α=0.1)</option>
+            </select>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Activation f(z)</div><div class="val" id="actOut">—</div></div>
+            <div class="stat-card"><div class="label">Gradient f'(z)</div><div class="val" id="actGrad">—</div></div>
+            <div class="stat-card"><div class="label">Learning Health</div><div class="val" id="actHealth" style="font-size:0.95rem;">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="quiz">
+        <h2>6. Video 1 Self-Check Quiz</h2>
+        <div id="qV1"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    function calcSM() {
+      const z = [+document.getElementById('z1').value, +document.getElementById('z2').value, +document.getElementById('z3').value];
+      ['z1V','z2V','z3V'].forEach((id, i) => document.getElementById(id).textContent = z[i].toFixed(1));
+      const ex = z.map(v => Math.exp(v)), tot = ex.reduce((a,b) => a+b, 0);
+      const p = ex.map(v => v / tot);
+      ['p1','p2','p3'].forEach((id, i) => document.getElementById(id).textContent = (p[i]*100).toFixed(1) + '%');
+      const names = ['Cat','Dog','Car'], best = p.indexOf(Math.max(...p));
+      document.getElementById('pSum').textContent = `Sum = 1.00 → ${names[best]}`;
+    }
+    function calcAct() {
+      const z = +document.getElementById('actZ').value, t = document.getElementById('actType').value;
+      document.getElementById('actZV').textContent = z.toFixed(1);
+      let y = 0, g = 0;
+      if (t === 'sigmoid') { y = 1/(1+Math.exp(-z)); g = y*(1-y); }
+      else if (t === 'tanh') { y = Math.tanh(z); g = 1 - y*y; }
+      else if (t === 'relu') { y = Math.max(0, z); g = z > 0 ? 1 : 0; }
+      else { y = z > 0 ? z : 0.1*z; g = z > 0 ? 1 : 0.1; }
+      document.getElementById('actOut').textContent = y.toFixed(3);
+      document.getElementById('actGrad').textContent = g.toFixed(4);
+      const h = document.getElementById('actHealth');
+      if (g < 0.05) { h.textContent = 'VANISHING GRADIENT! (No Learning)'; h.style.color = 'var(--red)'; }
+      else { h.textContent = 'Healthy Gradient Flow'; h.style.color = 'var(--green)'; }
+    }
+    calcSM(); calcAct();
+    initQuiz('qV1', [
+      { q: 'Why does a Deep (Thin & Tall) network beat a Shallow (Fat & Short) network with similar/more nodes?', opts: ['Shallow networks cannot use Softmax', 'Each hidden layer in a deep network learns a higher level of abstraction automatically', 'Deep networks have 0 parameters', 'Shallow networks always have vanishing gradients'], ans: 1, exp: 'Video 1 empirical results: 5×2000 (17% error) beat 1×3772 (22% error) because hierarchical layers learn features automatically.' },
+      { q: 'What is the purpose of adding ε in input normalization (x − μ) / (σ + ε)?', opts: ['To increase variance', 'To prevent division by zero when σ = 0', 'To apply Dropout', 'To convert to RGB'], ans: 1, exp: 'If a feature is constant (σ = 0), adding a small ε prevents division-by-zero errors.' },
+      { q: 'How do Validation Data and Dropout help during deep network training?', opts: ['Both fight Overfitting (Validation stops/tunes before test error rises; Dropout varies active sub-networks)', 'Both compute Softmax', 'Both increase weight magnitude', 'Both replace Backpropagation'], ans: 0, exp: 'Validation detects overfitting early; Dropout randomly disables neurons each step so the model generalizes better.' }
+    ]);
+  </script>
+</body>
+</html>
