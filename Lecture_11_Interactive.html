@@ -32,6 +32,7 @@
       <a href="#trick">3. Turk-Pentland Trick</a>
       <a href="#lab-pca">Lab 2: PCA &amp; Energy Lab</a>
       <a href="#quiz">4. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams (HOT)</a>
     </aside>
 
     <main>
@@ -161,7 +162,56 @@
         </div>
       </section>
 
-      <section class="card" id="quiz">
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions (HOT 2025&ndash;2026!)</h2>
+        <p><strong>Exam Weight:</strong> BOTH <strong>Fall 2025</strong> and <strong>Spring 2026</strong> tested <strong>Numerical EM (Q3)</strong> AND <strong>Eigenfaces (Q4a)</strong> — worth ~10&ndash;12 marks combined!</p>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2026 Q3</span><span class="exam-badge hot">Fall 2025 Q3</span> Numerical EM Algorithm (2-Class &amp; 3-Class Gaussian Mixture)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Given a set of gray-level pixels (e.g., 10 pixels for 2 clusters in Spring 2026, or a 4&times;5 image for 3 clusters in Fall 2025), perform Expectation-Maximization (EM) iterations to cluster the pixels.</div>
+            <p><strong>Exact Table Columns to Write in the Exam:</strong></p>
+            <ol>
+              <li><strong>Initialize:</strong> Means <code>&mu;_k</code>, variances <code>&sigma;_k&sup2;</code>, and mixing weights <code>&pi;_k = 1/K</code>.</li>
+              <li><strong>E-Step (Soft Responsibilities):</strong> For each pixel <code>x_i</code> and cluster <code>k</code>, compute Gaussian density <code>N(x_i | &mu;_k, &sigma;_k&sup2;)</code>, then normalize across clusters:
+                <div class="formula">&gamma;<sub>ik</sub> = [ &pi;<sub>k</sub> N(x<sub>i</sub> | &mu;<sub>k</sub>, &sigma;<sub>k</sub>&sup2;) ] / [ &sum;<sub>j=1..K</sub> &pi;<sub>j</sub> N(x<sub>i</sub> | &mu;<sub>j</sub>, &sigma;<sub>j</sub>&sup2;) ]</div>
+                <em>Sanity check:</em> Every row sums to <strong>1.0</strong>!
+              </li>
+              <li><strong>M-Step (Update Parameters):</strong> Compute effective count <code>N_k = &sum;_i &gamma;_ik</code>, then update:
+                <div class="formula">&mu;<sub>k</sub><sup>new</sup> = (&sum; &gamma;<sub>ik</sub> x<sub>i</sub>) / N<sub>k</sub>, &nbsp;&nbsp; &sigma;<sub>k</sub><sup>2,new</sup> = (&sum; &gamma;<sub>ik</sub> (x<sub>i</sub> &minus; &mu;<sub>k</sub><sup>new</sup>)&sup2;) / N<sub>k</sub>, &nbsp;&nbsp; &pi;<sub>k</sub><sup>new</sup> = N<sub>k</sub> / N</div>
+              </li>
+              <li><strong>Final Assignment:</strong> Assign each pixel <code>x_i</code> to <code>argmax_k &gamma;_ik</code>.</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">5 / 8 Exams!</span> Eigenfaces: Exact Matrix Sizes, Turk-Pentland Proof &amp; Choosing k</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Spring 2026 Q4a (M=500 faces of 112&times;92), Fall 2025 Q4a (M=13,000 of 250&times;250), Spring 2024 Q2a, Fall 2023 Q2a (M=10,000 of 100&times;100), Summer 2023 Q3d: Derive eigenfaces, give all matrix sizes, explain how to choose k, and how to recognize an unknown face.</div>
+            <table class="data-table">
+              <thead><tr><th>Exam</th><th>M (faces)</th><th>Image Size (N&sup2;)</th><th>Full C = AA<sup>T</sup></th><th>Small L = A<sup>T</sup>A</th><th>Max Non-Zero &lambda;</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Spring 2026 Q4a</strong></td><td>500</td><td><code>112&times;92 = 10,304</code></td><td><code>10,304 &times; 10,304</code></td><td><code>500 &times; 500</code></td><td><strong>499</strong> (<code>M&minus;1</code>)</td></tr>
+                <tr><td><strong>Fall 2025 Q4a</strong></td><td>13,000</td><td><code>250&times;250 = 62,500</code></td><td><code>62,500 &times; 62,500</code></td><td><code>13,000 &times; 13,000</code></td><td><strong>12,999</strong> (<code>M&minus;1</code>)</td></tr>
+                <tr><td><strong>Fall 2023 Q2a</strong></td><td>10,000</td><td><code>100&times;100 = 10,000</code></td><td><code>10,000 &times; 10,000</code></td><td><code>10,000 &times; 10,000</code></td><td><em>Note:</em> <code>M = N&sup2;</code>! Use a 1,000-face subset!</td></tr>
+              </tbody>
+            </table>
+            <p><strong>4 Required Exam Points:</strong></p>
+            <ol>
+              <li><strong>Mean-centering:</strong> <code>&Psi; = (1/M)&sum;&Gamma;_i</code>, <code>&Phi;_i = &Gamma;_i &minus; &Psi;</code>, <code>A = [&Phi;_1 ... &Phi;_M]</code> (size <code>N&sup2; &times; M</code>).</li>
+              <li><strong>Turk-Pentland Proof:</strong> Solve <code>(A^T A) v_i = &mu;_i v_i</code>. Left-multiply by <code>A</code>: <code>(A A^T)(A v_i) = &mu;_i (A v_i)</code> &rArr; <strong><code>e_i = A v_i / ||A v_i||</code></strong> with the same eigenvalue <code>&lambda;_i = &mu;_i</code>. At most <code>M &minus; 1</code> non-zero eigenvalues because the mean was subtracted.</li>
+              <li><strong>Choosing <code>k</code>:</strong> Sort <code>&lambda;_1 &ge; &lambda;_2 &ge; ...</code> and pick smallest <code>k</code> with <code>(&sum;<sub>1..k</sub> &lambda;_i) / (&sum;<sub>1..M</sub> &lambda;_i) &ge; 0.95</code> (also scree plot / validation accuracy).</li>
+              <li><strong>Recognition:</strong> Project unknown face <code>r_n = e_n^T (&Gamma; &minus; &Psi;)</code> &rArr; weight vector <code>&Omega; = [r_1 ... r_k]^T</code>. Match by Euclidean or Mahalanobis distance <code>min_l ||&Omega; &minus; &Omega;_l|| &lt; T_r</code>; reconstruction error <code>||&Phi; &minus; &sum; r_n e_n||</code> checks if the input is a face at all.</li>
+            </ol>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
         <h2>4. Quick Self-Check Quiz</h2>
         <div id="quiz11"></div>
       </section>
