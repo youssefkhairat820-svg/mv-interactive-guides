@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture 11 — EM / GMM &amp; Face Recognition (Eigenfaces)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill active" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <a class="nav-pill" href="Pseudocode_Bank.html" style="border-color:var(--teal);color:var(--teal);">Pseudocode</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Lecture 11 Contents</h4>
+      <a href="#em">1. EM &amp; GMM Theory</a>
+      <a href="#lab-em">Lab 1: Live 2D EM/GMM</a>
+      <a href="#eigen">2. Eigenfaces (PCA)</a>
+      <a href="#trick">3. Turk-Pentland Trick</a>
+      <a href="#lab-pca">Lab 2: PCA &amp; Energy Lab</a>
+      <a href="#quiz">4. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams (HOT)</a>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <span class="badge">LECTURE 11 · MACHINE VISION</span>
+        <h1>Expectation-Maximization (EM) &amp; Face Recognition (Eigenfaces)</h1>
+        <p>Probabilistic Gaussian Mixture clustering with ellipsoidal covariances, plus Turk &amp; Pentland's Eigenfaces dimensionality reduction and 2-line matrix trick.</p>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section class="card" id="em">
+        <h2>1. Expectation-Maximization (EM) &amp; Gaussian Mixture Models</h2>
+        <p>Two clusters can share the <strong>exact same mean</strong> yet have completely different spreads and orientations. EM therefore models each cluster <em>k</em> with three parameters: <strong>Mean (&mu;<sub>k</sub>)</strong>, <strong>Covariance (&Sigma;<sub>k</sub>)</strong> (producing tilted ellipsoids), and <strong>Prior Probability (&pi;<sub>k</sub>)</strong> where &sum;&pi;<sub>k</sub> = 1.</p>
+
+        <div class="formula">
+          <em>N</em>(<em>x</em> | &mu;<sub><em>k</em></sub>, &Sigma;<sub><em>k</em></sub>) =
+          <span class="frac"><span class="num">1</span><span class="den">(2&pi;)<sup><em>d</em>/2</sup> |&Sigma;<sub><em>k</em></sub>|<sup>1/2</sup></span></span>
+          exp( &minus;&frac12; (<em>x</em> &minus; &mu;<sub><em>k</em></sub>)<sup><em>T</em></sup> &Sigma;<sub><em>k</em></sub><sup>&minus;1</sup> (<em>x</em> &minus; &mu;<sub><em>k</em></sub>) )
+        </div>
+
+        <pre class="code"><span class="cm">// Complete EM Algorithm (K clusters, m points)</span>
+<span class="kw">Step 0 (Init):</span>  Random pi_k (sum = 1), random mu_k, Sigma_k = I (Identity)
+<span class="kw">Step 1 (E-Step):</span> For each point i=1..m and cluster k=1..K:
+    r_ik = [ pi_k * N(x_i | mu_k, Sigma_k) ] / Sum_j [ pi_j * N(x_i | mu_j, Sigma_j) ]
+    <span class="cm">// Row sums = 1; Column sums n_k = Sum_i r_ik; Sum_k n_k = m</span>
+<span class="kw">Step 2 (M-Step):</span> Update parameters for each cluster k:
+    pi_k    = n_k / m
+    mu_k    = (1 / n_k) * Sum_i ( r_ik * x_i )
+    Sigma_k = (1 / n_k) * Sum_i ( r_ik * (x_i - mu_k)(x_i - mu_k)^T )
+<span class="kw">Step 3 (Stop):</span>   If parameter change is not significant -> STOP; else goto Step 1</pre>
+
+        <div class="callout exam">
+          <strong>When Color Alone Fails (Leopard vs. Tree Bark)</strong>
+          If two objects share similar RGB colors, EM clusters them together. Add <strong>texture features</strong> (1st and 2nd image derivatives) to separate them. Also remember: never reduce 3D RGB to 1D Hue for clustering — it causes severe information loss!
+        </div>
+
+        <div class="sketch-box">
+          <img src="sketches/lec11_em_gmm.png" alt="EM GMM Ellipsoidal Contours and Loop" />
+          <div class="sketch-caption">Sketch 11.1 — Tilted Gaussian covariance contours and the E-Step / M-Step iterative loop.</div>
+        </div>
+
+        <!-- LAB 1 -->
+        <div class="lab" id="lab-em">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 1</span>
+            <strong>Live 2D EM / GMM Simulator (Watch Ellipses Fit Tilted Clusters!)</strong>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="emEStep()">1. Run E-Step (Color Points)</button>
+            <button class="btn teal" onclick="emMStep()">2. Run M-Step (Update &mu;, &Sigma;, &pi;)</button>
+            <button class="btn orange" onclick="emAuto()">Auto-Converge (10 Iters)</button>
+            <button class="btn secondary" onclick="initEM()">Reset Random Init</button>
+          </div>
+          <canvas id="emCanvas" class="sim" width="760" height="320"></canvas>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Iteration</div><div class="val" id="emIter">0</div></div>
+            <div class="stat-card"><div class="label">Last Step</div><div class="val" id="emPhase" style="font-size:0.95rem;">Initialized (&Sigma;=I)</div></div>
+            <div class="stat-card"><div class="label">Priors (&pi;<sub>1</sub>, &pi;<sub>2</sub>, &pi;<sub>3</sub>)</div><div class="val" id="emPriors" style="font-size:0.92rem;">0.33, 0.33, 0.34</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="card" id="eigen">
+        <h2>2. Face Recognition with Eigenfaces (Turk &amp; Pentland)</h2>
+        <p>Instead of storing raw <em>N &times; N</em> face images, Eigenfaces compresses every face into a tiny <strong><em>K</em>-element code</strong> (<em>K &ll; N<sup>2</sup></em>, conceptually like an Autoencoder) and identifies new faces via <strong>Nearest Neighbor</strong> search in code space.</p>
+        <ol>
+          <li><strong>Flatten:</strong> Reshape each <em>N &times; N</em> cropped frontal face <em>I<sub>i</sub></em> into vector <em>&Psi;<sub>i</sub> &isin; R<sup>N<sup>2</sup>&times;1</sup></em>.</li>
+          <li><strong>Average Face:</strong> <em>&Psi;&#772; = (1/M) &sum; &Psi;<sub>i</sub></em>.</li>
+          <li><strong>Mean-Center:</strong> Subtract average face so all points are centered at the origin: <em>&Phi;<sub>i</sub> = &Psi;<sub>i</sub> &minus; &Psi;&#772;</em>.</li>
+          <li><strong>Data Matrix:</strong> Stack centered columns into <em>A = [&Phi;<sub>1</sub>, &Phi;<sub>2</sub>, &dots;, &Phi;<sub>M</sub>] &isin; R<sup>N<sup>2</sup>&times;M</sup></em>.</li>
+          <li><strong>Eigenvectors of <em>C = AA<sup>T</sup></em>:</strong> Positive semi-definite &rArr; eigenvalues <em>&lambda;<sub>1</sub> &ge; &lambda;<sub>2</sub> &ge; &dots; &ge; 0</em>. Geometrically, <em>e<sub>1</sub></em> points along the axis of <strong>maximum data variation</strong>!</li>
+          <li><strong>Choose <em>K &ll; N<sup>2</sup></em>:</strong> Keep top <em>K</em> eigenfaces retaining &ge; <strong>95%</strong> (or 99%) of total variance:
+            <div class="formula">
+              <span class="frac"><span class="num">&sum;<sub><em>i</em>=1..<em>K</em></sub> &lambda;<sub><em>i</em></sub></span><span class="den">&sum;<sub><em>i</em>=1..<em>N</em><sup>2</sup></sub> &lambda;<sub><em>i</em></sub></span></span> &ge; 0.95 &nbsp;(or 0.99)
+            </div>
+          </li>
+          <li><strong>Project &amp; Test:</strong> Encode <em>w<sub>i</sub> = E<sub>K</sub><sup>T</sup> &Phi;<sub>i</sub></em>; match new face <em>w<sub>new</sub></em> via Nearest Neighbor!</li>
+        </ol>
+
+        <div class="sketch-box">
+          <img src="sketches/lec11_eigenfaces_pca.png" alt="PCA Eigenvectors and Scree Plot" />
+          <div class="sketch-caption">Sketch 11.2 — Eigenvector e1 captures maximum spread; scree plot shows rapid decay of eigenvalues.</div>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="card" id="trick">
+        <h2>3. The Turk &amp; Pentland Matrix Trick (<em>A<sup>T</sup>A</em> vs. <em>AA<sup>T</sup></em>)</h2>
+        <p>For 256&times;256 images, <em>AA<sup>T</sup></em> is <strong>65,536 &times; 65,536</strong> (impossible to solve directly!). Instead, solve the much smaller <strong><em>M &times; M</em></strong> eigenproblem <strong>(<em>A<sup>T</sup>A</em>)<em>u</em> = &nu;<em>u</em></strong>, then multiply both sides on the left by <em>A</em>:</p>
+        <div class="formula">
+          <em>A</em>(<em>A<sup>T</sup>A u</em>) = <em>A</em>(&nu;<em>u</em>) &nbsp;&rArr;&nbsp; (<em>AA<sup>T</sup></em>)(<em>Au</em>) = &nu;(<em>Au</em>)
+          &nbsp;&rArr;&nbsp; <strong>&lambda; = &nu;, &nbsp; <em>e</em> = <em>Au</em></strong> (normalized)!
+        </div>
+        <div class="sketch-box">
+          <img src="sketches/lec11_eigenfaces_pipeline.png" alt="Eigenfaces Pipeline and Turk-Pentland Trick" />
+          <div class="sketch-caption">Sketch 11.3 — Full Eigenfaces workflow and the 2-line proof of the Turk-Pentland trick.</div>
+        </div>
+
+        <!-- LAB 2 -->
+        <div class="lab" id="lab-pca">
+          <div class="lab-header">
+            <span class="lab-tag">Interactive Lab 2</span>
+            <strong>Eigenfaces Scree Plot, K-Cutoff &amp; Memory Savings Calculator</strong>
+          </div>
+          <div class="controls">
+            <div class="control-group">
+              <label>Kept Eigenfaces (K): <span id="kVal">12</span> / 30</label>
+              <input type="range" id="kSlider" min="1" max="30" value="12" oninput="updatePCA()" />
+            </div>
+            <div class="control-group">
+              <label>Image Resolution (N&times;N): <span id="resVal">256</span></label>
+              <input type="range" id="resSlider" min="64" max="256" step="64" value="256" oninput="updatePCA()" />
+            </div>
+            <div class="control-group">
+              <label>Database Faces (M): <span id="mVal">1000</span></label>
+              <input type="range" id="mSlider" min="200" max="5000" step="200" value="1000" oninput="updatePCA()" />
+            </div>
+          </div>
+          <canvas id="screeCanvas" class="sim" width="760" height="220"></canvas>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">Retained Variance</div><div class="val" id="pcaVar">—</div></div>
+            <div class="stat-card"><div class="label">AA<sup>T</sup> Size (Direct)</div><div class="val" id="pcaAAT" style="color:var(--red);font-size:0.95rem;">—</div></div>
+            <div class="stat-card"><div class="label">A<sup>T</sup>A Size (Trick!)</div><div class="val" id="pcaATA" style="color:var(--green);font-size:0.95rem;">—</div></div>
+            <div class="stat-card"><div class="label">Compression Ratio</div><div class="val" id="pcaComp" style="color:var(--purple);">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions (HOT 2025&ndash;2026!)</h2>
+        <p><strong>Exam Weight:</strong> BOTH <strong>Fall 2025</strong> and <strong>Spring 2026</strong> tested <strong>Numerical EM (Q3)</strong> AND <strong>Eigenfaces (Q4a)</strong> — worth ~10&ndash;12 marks combined!</p>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2026 Q3</span><span class="exam-badge hot">Fall 2025 Q3</span> Numerical EM Algorithm (2-Class &amp; 3-Class Gaussian Mixture)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Given a set of gray-level pixels (e.g., 10 pixels for 2 clusters in Spring 2026, or a 4&times;5 image for 3 clusters in Fall 2025), perform Expectation-Maximization (EM) iterations to cluster the pixels.</div>
+            <p><strong>Exact Table Columns to Write in the Exam:</strong></p>
+            <ol>
+              <li><strong>Initialize:</strong> Means <code>&mu;_k</code>, variances <code>&sigma;_k&sup2;</code>, and mixing weights <code>&pi;_k = 1/K</code>.</li>
+              <li><strong>E-Step (Soft Responsibilities):</strong> For each pixel <code>x_i</code> and cluster <code>k</code>, compute Gaussian density <code>N(x_i | &mu;_k, &sigma;_k&sup2;)</code>, then normalize across clusters:
+                <div class="formula">&gamma;<sub>ik</sub> = [ &pi;<sub>k</sub> N(x<sub>i</sub> | &mu;<sub>k</sub>, &sigma;<sub>k</sub>&sup2;) ] / [ &sum;<sub>j=1..K</sub> &pi;<sub>j</sub> N(x<sub>i</sub> | &mu;<sub>j</sub>, &sigma;<sub>j</sub>&sup2;) ]</div>
+                <em>Sanity check:</em> Every row sums to <strong>1.0</strong>!
+              </li>
+              <li><strong>M-Step (Update Parameters):</strong> Compute effective count <code>N_k = &sum;_i &gamma;_ik</code>, then update:
+                <div class="formula">&mu;<sub>k</sub><sup>new</sup> = (&sum; &gamma;<sub>ik</sub> x<sub>i</sub>) / N<sub>k</sub>, &nbsp;&nbsp; &sigma;<sub>k</sub><sup>2,new</sup> = (&sum; &gamma;<sub>ik</sub> (x<sub>i</sub> &minus; &mu;<sub>k</sub><sup>new</sup>)&sup2;) / N<sub>k</sub>, &nbsp;&nbsp; &pi;<sub>k</sub><sup>new</sup> = N<sub>k</sub> / N</div>
+              </li>
+              <li><strong>Final Assignment:</strong> Assign each pixel <code>x_i</code> to <code>argmax_k &gamma;_ik</code>.</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">5 / 8 Exams!</span> Eigenfaces: Exact Matrix Sizes, Turk-Pentland Proof &amp; Choosing k</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Spring 2026 Q4a (M=500 faces of 112&times;92), Fall 2025 Q4a (M=13,000 of 250&times;250), Spring 2024 Q2a, Fall 2023 Q2a (M=10,000 of 100&times;100), Summer 2023 Q3d: Derive eigenfaces, give all matrix sizes, explain how to choose k, and how to recognize an unknown face.</div>
+            <table class="data-table">
+              <thead><tr><th>Exam</th><th>M (faces)</th><th>Image Size (N&sup2;)</th><th>Full C = AA<sup>T</sup></th><th>Small L = A<sup>T</sup>A</th><th>Max Non-Zero &lambda;</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Spring 2026 Q4a</strong></td><td>500</td><td><code>112&times;92 = 10,304</code></td><td><code>10,304 &times; 10,304</code></td><td><code>500 &times; 500</code></td><td><strong>499</strong> (<code>M&minus;1</code>)</td></tr>
+                <tr><td><strong>Fall 2025 Q4a</strong></td><td>13,000</td><td><code>250&times;250 = 62,500</code></td><td><code>62,500 &times; 62,500</code></td><td><code>13,000 &times; 13,000</code></td><td><strong>12,999</strong> (<code>M&minus;1</code>)</td></tr>
+                <tr><td><strong>Fall 2023 Q2a</strong></td><td>10,000</td><td><code>100&times;100 = 10,000</code></td><td><code>10,000 &times; 10,000</code></td><td><code>10,000 &times; 10,000</code></td><td><em>Note:</em> <code>M = N&sup2;</code>! Use a 1,000-face subset!</td></tr>
+              </tbody>
+            </table>
+            <p><strong>4 Required Exam Points:</strong></p>
+            <ol>
+              <li><strong>Mean-centering:</strong> <code>&Psi; = (1/M)&sum;&Gamma;_i</code>, <code>&Phi;_i = &Gamma;_i &minus; &Psi;</code>, <code>A = [&Phi;_1 ... &Phi;_M]</code> (size <code>N&sup2; &times; M</code>).</li>
+              <li><strong>Turk-Pentland Proof:</strong> Solve <code>(A^T A) v_i = &mu;_i v_i</code>. Left-multiply by <code>A</code>: <code>(A A^T)(A v_i) = &mu;_i (A v_i)</code> &rArr; <strong><code>e_i = A v_i / ||A v_i||</code></strong> with the same eigenvalue <code>&lambda;_i = &mu;_i</code>. At most <code>M &minus; 1</code> non-zero eigenvalues because the mean was subtracted.</li>
+              <li><strong>Choosing <code>k</code>:</strong> Sort <code>&lambda;_1 &ge; &lambda;_2 &ge; ...</code> and pick smallest <code>k</code> with <code>(&sum;<sub>1..k</sub> &lambda;_i) / (&sum;<sub>1..M</sub> &lambda;_i) &ge; 0.95</code> (also scree plot / validation accuracy).</li>
+              <li><strong>Recognition:</strong> Project unknown face <code>r_n = e_n^T (&Gamma; &minus; &Psi;)</code> &rArr; weight vector <code>&Omega; = [r_1 ... r_k]^T</code>. Match by Euclidean or Mahalanobis distance <code>min_l ||&Omega; &minus; &Omega;_l|| &lt; T_r</code>; reconstruction error <code>||&Phi; &minus; &sum; r_n e_n||</code> checks if the input is a face at all.</li>
+            </ol>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
+        <h2>4. Quick Self-Check Quiz</h2>
+        <div id="quiz11"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js?v=4"></script>
+  <script>
+    // --- LAB 1: LIVE 2D EM / GMM ---
+    const emCanvas = document.getElementById('emCanvas'), emCtx = emCanvas.getContext('2d');
+    let emPts = [], emComps = [], emResp = [], emIt = 0;
+    let s2 = 777;
+    function r2() { s2 = (s2 * 16807) % 2147483647; return (s2 - 1) / 2147483646; }
+    function randn() { return Math.sqrt(-2 * Math.log(r2() + 1e-9)) * Math.cos(2 * Math.PI * r2()); }
+    function genEMData() {
+      emPts = [];
+      // 3 distinct tilted/spherical clusters
+      for (let i = 0; i < 45; i++) { const u = randn(), v = randn(); emPts.push([180 + 48*u + 12*v, 175 + 28*u - 16*v]); }
+      for (let i = 0; i < 40; i++) { const u = randn(), v = randn(); emPts.push([410 + 18*u, 95 + 18*v]); }
+      for (let i = 0; i < 45; i++) { const u = randn(), v = randn(); emPts.push([590 + 44*u - 15*v, 200 - 26*u - 14*v]); }
+    }
+    genEMData();
+
+    function initEM() {
+      emIt = 0;
+      emComps = [
+        { mu: [250 + (Math.random()-0.5)*140, 160 + (Math.random()-0.5)*90], cov: [[1800, 0], [0, 1800]], pi: 0.33 },
+        { mu: [390 + (Math.random()-0.5)*140, 150 + (Math.random()-0.5)*90], cov: [[1800, 0], [0, 1800]], pi: 0.33 },
+        { mu: [530 + (Math.random()-0.5)*140, 170 + (Math.random()-0.5)*90], cov: [[1800, 0], [0, 1800]], pi: 0.34 }
+      ];
+      emResp = emPts.map(() => [0.33, 0.33, 0.34]);
+      document.getElementById('emIter').textContent = 0;
+      document.getElementById('emPhase').textContent = 'Initialized (Σ = σ²I)';
+      updatePriorsText();
+      drawEM();
+    }
+    function gauss2d(pt, mu, cov) {
+      const dx = pt[0] - mu[0], dy = pt[1] - mu[1];
+      const a = cov[0][0], b = cov[0][1], d = cov[1][1];
+      const det = Math.max(a * d - b * b, 25);
+      const q = (d * dx * dx - 2 * b * dx * dy + a * dy * dy) / det;
+      return Math.exp(-0.5 * q) / (2 * Math.PI * Math.sqrt(det));
+    }
+    function emEStep() {
+      emResp = emPts.map(pt => {
+        const s = emComps.map(c => c.pi * gauss2d(pt, c.mu, c.cov) + 1e-18);
+        const tot = s[0] + s[1] + s[2];
+        return [s[0]/tot, s[1]/tot, s[2]/tot];
+      });
+      document.getElementById('emPhase').textContent = 'E-Step: Updated r_ik';
+      drawEM();
+    }
+    function emMStep() {
+      const m = emPts.length;
+      for (let k = 0; k < 3; k++) {
+        let nk = 0, mx = 0, my = 0;
+        for (let i = 0; i < m; i++) { const r = emResp[i][k]; nk += r; mx += r * emPts[i][0]; my += r * emPts[i][1]; }
+        nk = Math.max(nk, 1e-4);
+        mx /= nk; my /= nk;
+        let c00 = 80, c01 = 0, c11 = 80;
+        for (let i = 0; i < m; i++) {
+          const r = emResp[i][k], dx = emPts[i][0] - mx, dy = emPts[i][1] - my;
+          c00 += r * dx * dx; c01 += r * dx * dy; c11 += r * dy * dy;
+        }
+        emComps[k] = { mu: [mx, my], cov: [[c00/nk, c01/nk], [c01/nk, c11/nk]], pi: nk / m };
+      }
+      emIt++;
+      document.getElementById('emIter').textContent = emIt;
+      document.getElementById('emPhase').textContent = 'M-Step: Updated μ, Σ, π';
+      updatePriorsText();
+      drawEM();
+    }
+    function emAuto() { for (let t = 0; t < 10; t++) { emEStep(); emMStep(); } }
+    function updatePriorsText() {
+      document.getElementById('emPriors').textContent = emComps.map(c => c.pi.toFixed(2)).join(', ');
+    }
+    function drawEM() {
+      emCtx.clearRect(0, 0, emCanvas.width, emCanvas.height);
+      const cols = [[37, 99, 235], [22, 163, 74], [234, 88, 12]];
+      const hex = ['#2563eb', '#16a34a', '#ea580c'];
+      // Draw points blended by responsibility r_ik
+      emPts.forEach((pt, i) => {
+        const r = emResp[i];
+        const R = Math.round(r[0]*cols[0][0] + r[1]*cols[1][0] + r[2]*cols[2][0]);
+        const G = Math.round(r[0]*cols[0][1] + r[1]*cols[1][1] + r[2]*cols[2][1]);
+        const B = Math.round(r[0]*cols[0][2] + r[1]*cols[1][2] + r[2]*cols[2][2]);
+        emCtx.beginPath(); emCtx.arc(pt[0], pt[1], 4.2, 0, Math.PI * 2);
+        emCtx.fillStyle = `rgb(${R},${G},${B})`; emCtx.fill();
+      });
+      // Draw covariance ellipses
+      emComps.forEach((c, k) => {
+        const a = c.cov[0][0], b = c.cov[0][1], d = c.cov[1][1];
+        const tr = a + d, det = Math.max(a*d - b*b, 1);
+        const disc = Math.sqrt(Math.max(0, tr*tr/4 - det));
+        const l1 = Math.max(4, tr/2 + disc), l2 = Math.max(4, tr/2 - disc);
+        const ang = 0.5 * Math.atan2(2 * b, a - d);
+        [1.4, 2.2].forEach((mult, idx) => {
+          emCtx.save();
+          emCtx.translate(c.mu[0], c.mu[1]);
+          emCtx.rotate(ang);
+          emCtx.beginPath();
+          emCtx.ellipse(0, 0, mult * Math.sqrt(l1), mult * Math.sqrt(l2), 0, 0, Math.PI * 2);
+          emCtx.strokeStyle = hex[k]; emCtx.lineWidth = idx === 0 ? 2.4 : 1.5;
+          if (idx === 1) emCtx.setLineDash([5, 4]);
+          emCtx.stroke();
+          emCtx.restore();
+        });
+        emCtx.fillStyle = '#0f172a'; emCtx.beginPath(); emCtx.arc(c.mu[0], c.mu[1], 5, 0, Math.PI * 2); emCtx.fill();
+      });
+    }
+
+    // --- LAB 2: PCA SCREE & TRICK ---
+    const lambdas = Array.from({length: 30}, (_, i) => 100 * Math.exp(-0.24 * i));
+    const totalLam = lambdas.reduce((a, b) => a + b, 0);
+    function updatePCA() {
+      const K = +document.getElementById('kSlider').value;
+      const N = +document.getElementById('resSlider').value;
+      const M = +document.getElementById('mSlider').value;
+      document.getElementById('kVal').textContent = K;
+      document.getElementById('resVal').textContent = `${N}×${N}`;
+      document.getElementById('mVal').textContent = M;
+
+      const retained = lambdas.slice(0, K).reduce((a, b) => a + b, 0) / totalLam * 100;
+      const N2 = N * N;
+      document.getElementById('pcaVar').textContent = retained.toFixed(1) + '%' + (retained >= 95 ? ' (≥95%!)' : '');
+      document.getElementById('pcaVar').style.color = retained >= 95 ? 'var(--green)' : 'var(--orange)';
+      document.getElementById('pcaAAT').textContent = `${N2.toLocaleString()} × ${N2.toLocaleString()}`;
+      document.getElementById('pcaATA').textContent = `${M.toLocaleString()} × ${M.toLocaleString()}`;
+      document.getElementById('pcaComp').textContent = Math.round(N2 / K) + '× smaller!';
+
+      const c = document.getElementById('screeCanvas'), ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      const padL = 42, padR = 42, padB = 28, padT = 20;
+      const barW = (W - padL - padR) / 30;
+      let cum = 0;
+      ctx.beginPath(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5;
+      lambdas.forEach((lam, i) => {
+        const x = padL + i * barW;
+        const bh = (lam / 100) * (H - padB - padT);
+        ctx.fillStyle = i < K ? '#2563eb' : '#cbd5e1';
+        ctx.fillRect(x + 2, H - padB - bh, barW - 4, bh);
+        cum += lam / totalLam;
+        const cy = (H - padB) - cum * (H - padB - padT);
+        i === 0 ? ctx.moveTo(x + barW/2, cy) : ctx.lineTo(x + barW/2, cy);
+      });
+      ctx.stroke();
+      // 95% line
+      const y95 = (H - padB) - 0.95 * (H - padB - padT);
+      ctx.beginPath(); ctx.strokeStyle = '#16a34a'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.8;
+      ctx.moveTo(padL, y95); ctx.lineTo(W - padR, y95); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#16a34a'; ctx.font = 'bold 11px Segoe UI'; ctx.fillText('95% Energy Threshold', W - 180, y95 - 5);
+      ctx.fillStyle = '#0f172a'; ctx.fillText('Kept K Eigenfaces (Blue) vs Discarded (Gray)', padL, 14);
+    }
+
+    initEM();
+    updatePCA();
+
+    initQuiz('quiz11', [
+      {
+        q: 'In the EM responsibility table R, what do the row sums and column sums equal?',
+        opts: ['Row sum = m, Column sum = 1', 'Row sum = 1, Column sum = n_k (and sum of n_k = m)', 'Both equal 1', 'Both equal K'],
+        ans: 1,
+        exp: 'Each row gives normalized probabilities of one point across all K clusters (sum = 1); each column sums to n_k, the effective count in cluster k.'
+      },
+      {
+        q: 'In the Turk & Pentland Eigenfaces trick, if (A^T A)u = νu, what is the eigenvector e of AA^T?',
+        opts: ['e = u', 'e = A^T u', 'e = A u (normalized), with λ = ν', 'e = u / ν'],
+        ans: 2,
+        exp: 'Multiplying (A^T A)u = νu on the left by A yields (A A^T)(Au) = ν(Au), so λ = ν and e = Au.'
+      },
+      {
+        q: 'How do we choose the number of kept eigenfaces K?',
+        opts: ['Always K = N²', 'Pick K so Σ(λ_1..λ_K) / Σ(all λ_i) ≥ 0.95 (or 0.99)', 'Pick the smallest eigenvalues', 'Always K = 3'],
+        ans: 1,
+        exp: 'We keep only the top K eigenvectors associated with the largest eigenvalues that retain 95%–99% of total variance.'
+      }
+    ]);
+  </script>
+</body>
+</html>
