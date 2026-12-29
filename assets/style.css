@@ -554,20 +554,23 @@ canvas.sim {
 }
 .ai-sel-pill {
   position: fixed;
-  right: 22px;
-  bottom: 76px;
-  z-index: 9991;
+  left: 0;
+  top: 0;
+  z-index: 10005;
   display: none;
-  background: var(--orange);
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
   color: #fff;
-  border: none;
+  border: 2px solid #fff;
   border-radius: 999px;
-  padding: 0.48rem 0.95rem;
+  padding: 0.42rem 0.9rem;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.35);
+  box-shadow: 0 8px 22px rgba(234, 88, 12, 0.45);
+  white-space: nowrap;
+  transition: transform 0.12s;
 }
+.ai-sel-pill:hover { transform: scale(1.05); }
 .ai-sel-pill.show { display: inline-flex; align-items: center; gap: 0.35rem; }
 
 .ai-drawer {
