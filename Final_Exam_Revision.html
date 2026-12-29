@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Machine Vision — Complete Final Exam Revision (Convolution → Lecture 12 + CNNs)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .flash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; margin-top: 0.8rem; }
+    .flashcard {
+      background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem;
+      cursor: pointer; transition: all 0.2s; min-height: 125px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .flashcard:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .flashcard.flipped { background: var(--primary-soft); border-color: var(--primary); }
+    .flashcard .fc-tag { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--primary); letter-spacing: 0.05em; }
+    .flashcard .fc-front { font-weight: 700; font-size: 0.96rem; margin: 0.4rem 0; }
+    .flashcard .fc-back { display: none; font-size: 0.88rem; color: var(--text); margin-top: 0.4rem; border-top: 1px dashed var(--primary); padding-top: 0.45rem; }
+    .flashcard.flipped .fc-back { display: block; }
+    .score-banner {
+      background: linear-gradient(135deg, #0d9488, #2563eb); color: #fff; padding: 1rem 1.25rem;
+      border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill active" href="Final_Exam_Revision.html" style="border-color:var(--orange);color:var(--orange);background:var(--orange-soft);">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <a class="nav-pill" href="Pseudocode_Bank.html" style="border-color:var(--teal);color:var(--teal);">Pseudocode</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>Final Exam Scope</h4>
+      <a href="#scope">Official Exam Scope</a>
+      <a href="#u1">Unit 1: Convolution &amp; Filters</a>
+      <a href="#u2">Unit 2: Median, LoG/DoG &amp; Canny</a>
+      <a href="#u3">Unit 3: Keypoints &amp; SIFT (≥25%)</a>
+      <a href="#u4">Unit 4: Stitching &amp; Hough</a>
+      <a href="#u5">Unit 5: Clustering &amp; EM</a>
+      <a href="#u6">Unit 6: Eigenfaces, HOG, VJ</a>
+      <a href="#u7">Unit 7: NNs, CNNs &amp; YOLO</a>
+      <a href="#labs">Interactive Exam Labs</a>
+      <a href="#flashcards">Formula Flashcards (12)</a>
+      <a href="#mock">20-Question Mock Exam</a>
+          <a href="#exam-priority">🎯 8-Exam Priority Matrix</a>
+    </aside>
+
+    <main>
+      <div class="hero" style="background:linear-gradient(135deg, #9a3412 0%, #ea580c 45%, #2563eb 100%);">
+        <span class="badge">COMPLETE FINAL EXAM REVISION · LECTURES 5 → 12 + 3 LMS VIDEOS</span>
+        <h1>Machine Vision Final Exam Master Revision</h1>
+        <p>Built strictly from the exact Final Exam scope announced at the end of Lecture 12: from <strong>Convolution</strong> through <strong>Viola-Jones</strong> + the <strong>3 LMS Deep Learning Videos</strong>.</p>
+      </div>
+
+      <!-- OFFICIAL SCOPE -->
+      <!-- EXAM_PRIORITY_START -->
+
+      <section class="card exam-bank" id="exam-priority">
+        <h2>🎯 8-Exam Study Priority Matrix (Summer 2023 &ndash; Spring 2026)</h2>
+        <p>Every CSE480 / CSE480s final exam is <strong>40 marks &middot; 5 questions (8 marks each)</strong>. Across all <strong>8 past finals</strong> (especially the latest two: <strong>Fall 2025</strong> &amp; <strong>Spring 2026</strong>), the same 5 core pillars appear in virtually every single paper:</p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Topic / Question Type</th>
+              <th>Freq (of 8)</th>
+              <th>2025&ndash;2026 Trend</th>
+              <th>Study Here</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>CNN Parameter Counting &amp; Architecture</strong> (VGG-16/19, AlexNet, ZF-Net, Custom CNN + 4096-D feature + Transfer Learning)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td>ALWAYS Q5 or Q1 (8&ndash;10 marks). Know <code>(F&middot;F&middot;D1+1)&middot;K</code> &amp; <code>(Nin+1)&middot;Nout</code> cold!</td>
+              <td><a href="Video_02_CNN_AlexNet.html#past-exams">Vid 2 &rarr;</a> &middot; <a href="Video_03_Segmentation_Detection.html#past-exams">Vid 3 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>SIFT 128-D + 4 Invariances + Stitching / Homography + RANSAC</strong> (<code>A&middot;h=b</code>, Lowe ratio <code>d1/d2&lt;0.8</code>, Visual Words)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td>ALWAYS Q2 (8 marks). Spring 2026 &amp; Fall 2025 both tested Stitching + SIFT + Outliers!</td>
+              <td><a href="Lecture_09_Interactive.html#past-exams">Lec 9 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>Hough Transform</strong> (Line voting matrix <code>&theta;&isin;{0&deg;,45&deg;,90&deg;,135&deg;}</code>, Circle pseudocode/memory, 2D/3D/5D complexity)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td><strong>HOT 2025&ndash;26 TREND:</strong> Numerical voting grid in 3 of last 4 exams (Q1 in Fall 25 &amp; Spr 26)!</td>
+              <td><a href="Lecture_09_Interactive.html#past-exams">Lec 9 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>Clustering (Numerical EM + Mean Shift) &amp; Bayes / Confusion Matrix</strong> (plus KNN, MCSVM hinge loss, Softmax)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td><strong>HOT 2025&ndash;26 TREND:</strong> Numerical EM + Mean Shift in Q3 of BOTH Fall 25 &amp; Spr 26!</td>
+              <td><a href="Lecture_10_Interactive.html#past-exams">Lec 10 &rarr;</a> &middot; <a href="Lecture_11_Interactive.html#past-exams">Lec 11 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-2">TIER 2 &bull; HIGH</span></td>
+              <td><strong>Eigenfaces (PCA &amp; Turk-Pentland Trick)</strong> (Exact matrix sizes <code>N&sup2;&times;N&sup2;</code> vs <code>M&times;M</code>, <code>M&minus;1</code> non-zero, 95% energy <code>k</code>)</td>
+              <td><strong>5 / 8 (63%)</strong></td>
+              <td>Q4a in BOTH Fall 2025 &amp; Spring 2026!</td>
+              <td><a href="Lecture_11_Interactive.html#past-exams">Lec 11 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-2">TIER 2 &bull; HIGH</span></td>
+              <td><strong>HOG + SVM (Primal &amp; Dual) + Viola-Jones + IoU / mAP</strong></td>
+              <td><strong>3 / 8 (38%)</strong></td>
+              <td>Q4b in BOTH Fall 2025 &amp; Spring 2026!</td>
+              <td><a href="Lecture_12_Interactive.html#past-exams">Lec 12 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-3">TIER 3 &bull; MED</span></td>
+              <td><strong>Foundations &amp; Debugging</strong> (Harris, LoG/DoG 3 apps, Canny NMS/Hysteresis, NN debugging, 5 Vision Tasks, 4 ML Types)</td>
+              <td><strong>2&ndash;3 / 8</strong></td>
+              <td>Easy 2&ndash;4 mark sub-questions; quick to memorize.</td>
+              <td><a href="#pre-lec9-exams">Below &darr;</a> &middot; <a href="Video_01_Neural_Networks.html#past-exams">Vid 1 &rarr;</a></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout exam">
+          <strong>🔥 Exact 2025&ndash;2026 Final Exam Blueprint (40 Marks = 5 &times; 8 Marks):</strong>
+          <b>Q1:</b> Numerical Hough Line Voting Matrix &nbsp;|&nbsp;
+          <b>Q2:</b> Image Stitching (<code>A&middot;h=b</code>) + SIFT 128-D &amp; 4 Invariances + RANSAC &nbsp;|&nbsp;
+          <b>Q3:</b> Numerical EM Algorithm + Mean Shift (or Bayes + Confusion Matrix) &nbsp;|&nbsp;
+          <b>Q4:</b> Eigenfaces (Turk-Pentland sizes) + HOG/SVM (Primal &amp; Dual) / Viola-Jones / IoU-mAP &nbsp;|&nbsp;
+          <b>Q5:</b> CNN Parameter Table (VGG-16 / AlexNet / VGG-19 / Custom CNN) + 4096-D Feature / Transfer Learning.
+        </div>
+
+        <h3 id="pre-lec9-exams">Foundational Past Exam Questions (Canny, Harris, LoG/DoG)</h3>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Fall 2024 Q2b</span> Canny Non-Maximum Suppression (NMS) &amp; Hysteresis Thresholding</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Explain in detail the effect of non-maximum suppression and hysteresis thresholding in Canny edge detection.</div>
+            <ul>
+              <li><strong>Non-Maximum Suppression (Thinning):</strong> After Gaussian smoothing, an edge forms a thick ridge in gradient magnitude <code>M</code>. At pixel <code>q</code>, step forward and backward along gradient direction <code>&theta;</code> to interpolated points <code>p</code> and <code>r</code> (<code>M_p = a&middot;x + b&middot;(1&minus;x)</code>). Keep <code>M_q</code> only if <code>M_q &gt; M_p</code> and <code>M_q &gt; M_r</code>, else set to 0. <em>Effect:</em> 1-pixel-wide edges at the true center (single response &amp; good localization).</li>
+              <li><strong>Hysteresis Thresholding (Linking):</strong> Two thresholds (typically <code>T_high &approx; 2 to 3 &times; T_low</code>). <code>M &ge; T_high</code> = strong edge; <code>T_low &le; M &lt; T_high</code> = weak edge; <code>M &lt; T_low</code> = discarded. Start from strong pixels and keep 8-connected weak pixels. <em>Effect:</em> Prevents broken contours (unlike a single high threshold) while rejecting isolated noise (unlike a single low threshold).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Fall 2024 Q1b</span><span class="exam-badge">Summer 2023 Q3b</span> 3 Applications of LoG / DoG + Real-Life Example</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">List three applications that benefit from LoG/DoG and give at least one real-life application.</div>
+            <ol>
+              <li><strong>Edge detection:</strong> Zero-crossings of <code>LoG * I</code> give closed, thin contours (e.g., PCB inspection).</li>
+              <li><strong>Keypoint / Blob detection:</strong> Local extrema of <code>&sigma;&sup2;|LoG|</code> or DoG across space &amp; scale (26 neighbors; blob radius <code>r &approx; &radic;2&middot;&sigma;</code>).</li>
+              <li><strong>Image sharpening / enhancement:</strong> Subtracting the Laplacian (<code>g = f &minus; &nabla;&sup2;(G*f)</code>) strengthens fine details.</li>
+            </ol>
+            <div class="final-ans">Real-life examples: Smartphone panorama mode (DoG keypoints in SIFT to align overlapping photos) or counting cells in microscope medical images.</div>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Spring 2024 Q3a</span><span class="exam-badge">Spring 2025 Q3b</span> Harris Corner Detector &amp; 4 Detectors Comparison</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Explain Harris corner detection (steps &amp; eigenvalues) and compare Harris, LoG, DoH, and DoG.</div>
+            <p><strong>Harris Steps:</strong> (1) Compute gradients <code>I_x, I_y</code>; (2) Compute <code>I_x&sup2;, I_y&sup2;, I_x I_y</code> and Gaussian-smooth to form 2&times;2 structure tensor <code>M</code>; (3) Corner response <code>R = det(M) &minus; k&middot;(trace M)&sup2; = &lambda;_1&lambda;_2 &minus; k(&lambda;_1+&lambda;_2)&sup2;</code> (<code>k = 0.04&ndash;0.06</code>); (4) Threshold <code>R &gt; T</code> (<code>R &gg; 0</code> corner, <code>R &lt; 0</code> edge, <code>|R|</code> small flat); (5) Non-maximum suppression (3&times;3 or 5&times;5).</p>
+            <p><strong>4-Detector Comparison:</strong> <b>Harris</b> (corners, rotation/translation invariant, NOT scale invariant); <b>LoG</b> (scale-invariant blobs, slower); <b>DoH</b> (determinant of Hessian, faster than LoG, scale-invariant); <b>DoG</b> (fast approximation of LoG used in SIFT).</p>
+          </div>
+        </details>
+      </section>
+
+<!-- EXAM_PRIORITY_END -->
+<section class="card" id="scope">
+        <h2>Official Final Exam Scope (From Lecture 12)</h2>
+        <div class="callout exam">
+          <strong>Professor's Exact Words in Lecture 12:</strong>
+          &ldquo;The exam starts from <strong>Convolution</strong> (because CNNs and HOG gradients both depend on convolution filters like Sobel) and goes <strong>all the way to the end</strong> — plus the <strong>3 LMS videos</strong> (Neural Networks, CNNs, and CNN Applications like YOLO). Every topic we covered will have a question!&rdquo;
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Unit</th><th>Lectures</th><th>High-Yield Exam Topics</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Unit 1</strong></td><td>Lec 5 &amp; 7</td><td>Convolution, Low-Pass vs High-Pass, Box (ringing) vs Gaussian, Separability Speedup, Derivative of Gaussian, Laplacian (4, 8 &amp; 5&times;5 numerical)</td></tr>
+            <tr><td><strong>Unit 2</strong></td><td>Lec 6</td><td>Median Filter (Salt &amp; Pepper), Scale Space / Pyramid, LoG (Zero-Crossings) vs DoG, Sobel/Prewitt/Compass, Canny (NMS + Hysteresis)</td></tr>
+            <tr><td><strong>Unit 3</strong></td><td>Lec 8 &amp; 9</td><td><strong>(&ge;25% of Exam!)</strong> 4 Keypoint Detectors (LoG, DoG, Det of Hessian, Harris <em>R</em>), SIFT 128-D (3 Invariances), Matching &amp; RANSAC</td></tr>
+            <tr><td><strong>Unit 4</strong></td><td>Lec 9</td><td>Panorama Stitching (Affine 6 vs Projective 8, Exponential Blending), Hough Transform (2D Line, 3D Circle 26-nbr, 5D Ellipse memory)</td></tr>
+            <tr><td><strong>Unit 5</strong></td><td>Lec 10 &amp; 11</td><td>K-Means, Mean Shift (<em>r</em> &amp; <em>O</em>(iter&middot;<em>n</em><sup>2</sup>)), Agglomerative (Distance Matrix + Dendrogram), EM / GMM (E-step, M-step), Confusion Matrix</td></tr>
+            <tr><td><strong>Unit 6</strong></td><td>Lec 11 &amp; 12</td><td>Eigenfaces + Turk-Pentland Trick (<em>A<sup>T</sup>A</em> vs <em>AA<sup>T</sup></em>), HOG + SVM (<strong>3,780-D</strong>), IoU, Viola-Jones (Haar, Integral Image, Cascade)</td></tr>
+            <tr><td><strong>Unit 7</strong></td><td>3 LMS Videos</td><td>Neural Networks (Backprop, Activations), CNNs (Learned Filters, Conv Output Size, Pooling, VGG, ResNet), CNN Apps (YOLO, DETR)</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- UNIT 1 -->
+      <section class="card" id="u1">
+        <h2>Unit 1 — Convolution, Spatial Filters &amp; Separability (Lec 5 &amp; 7)</h2>
+        <ul>
+          <li><strong>Low-Pass vs. High-Pass Rule:</strong>
+            <ul>
+              <li><strong>Low-Pass (Smoothing):</strong> All weights <strong>positive</strong> &rarr; <strong>MUST normalize</strong> (divide by sum so intensities stay in [0, 255]). Blurs high-frequency edges.</li>
+              <li><strong>High-Pass (Edges/Derivatives):</strong> Mixed <strong>positive &amp; negative</strong> weights summing to <strong>0</strong> &rarr; <strong>no normalization needed</strong>! Zero on flat regions, strong on edges.</li>
+            </ul>
+          </li>
+          <li><strong>Box vs. Gaussian Filter:</strong> Box filter has sharp edges whose Fourier transform is <em>sinc(x) = sin(x)/x</em>, causing <strong>Ringing Effect</strong>. <strong>Gaussian</strong> is isotropic, infinitely differentiable, has <strong>no ringing</strong> (FT of Gaussian is Gaussian!), and is <strong>Separable</strong>!</li>
+          <li><strong>Separability Speedup Formula:</strong> Splitting a <em>P &times; Q</em> filter into a <em>P &times; 1</em> vertical + <em>1 &times; Q</em> horizontal pass drops operations from <em>M&middot;N&middot;P&middot;Q</em> to <em>M&middot;N&middot;(P + Q)</em>:
+            <div class="formula">Speedup = <span class="frac"><span class="num"><em>P &times; Q</em></span><span class="den"><em>P + Q</em></span></span> &nbsp;&nbsp;(e.g., 7&times;7 &rarr; <strong>3.5&times;</strong>, 9&times;9 &rarr; <strong>4.5&times;</strong>, 11&times;11 &rarr; <strong>5.5&times;</strong>)</div>
+          </li>
+          <li><strong>Classic Lec 7 Exam Problem — Construct 7&times;7 Gaussian Derivative <em>G<sub>x</sub></em>:</strong> Using <em>G(x,y) = e<sup>&minus;(x<sup>2</sup>+y<sup>2</sup>)/2</sup></em> (&sigma;=1), <em>G<sub>x</sub> = (&minus;x e<sup>&minus;x<sup>2</sup>/2</sup>) &middot; (e<sup>&minus;y<sup>2</sup>/2</sup>)</em>. Write just <strong>7 + 7 = 14</strong> separable values instead of 49! For <em>G<sub>y</sub></em>, simply swap vertical &amp; horizontal!</li>
+          <li><strong>Classic Filters:</strong> Identity (1 at center), Shift-Left (1 to right of center; 5&times;5 for 2 px), <strong>Sobel</strong> ([-1,0,1; -2,0,2; -1,0,1] — weight 2 prioritizes center vs <strong>Prewitt</strong> all 1s), <strong>Sharpening</strong> (<em>2&middot;Identity &minus; Box</em>), <strong>Laplacian</strong> (center <code>4</code> with 4 &times; <code>-1</code>, center <code>8</code> with 8 &times; <code>-1</code>, or <strong>Lec 7's 5&times;5 high-order mask</strong>: <code>[-1, 16, -30, 16, -1]/12</code> in <em>x</em> &amp; <em>y</em> &rarr; center <code>-60</code>!).</li>
+        </ul>
+      </section>
+
+      <!-- UNIT 2 -->
+      <section class="card" id="u2">
+        <h2>Unit 2 — Median Filter, LoG/DoG &amp; Optimal Edge Detection (Lec 6)</h2>
+        <ul>
+          <li><strong>Non-Linear Filters:</strong> Min (darkens), Max (brightens), <strong>Median Filter</strong> (sorts odd window 3&times;3, 5&times;5 &amp; picks middle) &rarr; best for removing <strong>Salt &amp; Pepper noise</strong> without blurring edges! Complexity: <em>O</em>(<em>MN</em> &middot; sort_cost).</li>
+          <li><strong>LoG vs. DoG:</strong>
+            <ul>
+              <li><strong>LoG (Mexican Hat):</strong> &nabla;<sup>2</sup><em>G</em> = <em>G<sub>xx</sub> + G<sub>yy</sub></em> = (<em>x</em><sup>2</sup>&minus;1)<em>G</em> + (<em>y</em><sup>2</sup>&minus;1)<em>G</em> (sum of two separable terms). Detects 1-pixel edges at <strong>Sign Changes (Zero-Crossings)</strong> and keypoints at <strong>Local Extrema</strong>.</li>
+              <li><strong>DoG (Difference of Gaussians):</strong> <em>G(&sigma;<sub>1</sub>) &minus; G(&sigma;<sub>2</sub>)</em> — fast, directly separable approximation of LoG used by SIFT!</li>
+            </ul>
+          </li>
+          <li><strong>Gradient &amp; Canny Optimal Edge Detection:</strong> Simple thresholding of |&nabla;<em>I</em>| = &radic;(<em>I<sub>x</sub></em><sup>2</sup>+<em>I<sub>y</sub></em><sup>2</sup>) &approx; |<em>I<sub>x</sub></em>| + |<em>I<sub>y</sub></em>| (or 8-direction <strong>Compass Operator</strong>) gives noisy, thick, broken edges. <strong>Canny</strong> fixes this in 5 steps: (1) Grayscale &rarr; (2) Convolve with Derivative of Gaussian (<em>I * &part;G = &part;(I * G)</em>) &rarr; (3) Gradient Mag &amp; Angle &theta; = tan<sup>&minus;1</sup>(<em>I<sub>y</sub>/I<sub>x</sub></em>) &rarr; (4) <strong>Non-Maximum Suppression (NMS)</strong> to thin edges to 1 pixel &rarr; (5) <strong>Hysteresis Thresholding</strong> (High &amp; Low thresholds).</li>
+        </ul>
+        <div class="sketch-box">
+          <img src="sketches/rev_filters_canny.png" alt="Spatial Filters, LoG vs DoG, and Canny Pipeline" />
+          <div class="sketch-caption">Revision Sketch 1 — Filter rules, LoG vs. DoG zero-crossings, and Canny 5-step pipeline.</div>
+        </div>
+      </section>
+
+      <!-- UNIT 3 -->
+      <section class="card" id="u3">
+        <h2>Unit 3 — Keypoint Detection, SIFT &amp; RANSAC (Lec 8 &amp; 9 — &ge;25% of Exam!)</h2>
+        <p><strong>Edge vs. Keypoint:</strong> An edge changes intensity in <strong>1 direction</strong>; a keypoint/corner changes strongly in <strong>all directions</strong>.</p>
+        <ol>
+          <li><strong>LoG / DoG:</strong> Local maxima/minima after thresholding weak responses.</li>
+          <li><strong>Determinant of Hessian:</strong> det(<em>H</em>) = <em>I<sub>xx</sub>I<sub>yy</sub> &minus; I<sub>xy</sub></em><sup>2</sup>.</li>
+          <li><strong>Harris Corner Detector (1988):</strong> Sum gradient outer products in a window to get 2&times;2 matrix <em>M</em>, then compute:
+            <div class="formula"><em>R</em> = det(<em>M</em>) &minus; <em>k</em> [trace(<em>M</em>)]<sup>2</sup>, &nbsp;&nbsp; <em>k</em> &isin; [0.04, 0.06] &nbsp;&rArr;&nbsp; <strong><em>R</em> &gt; 0 Corner</strong>, &nbsp; <em>R</em> &lt; 0 Edge, &nbsp; |<em>R</em>| &approx; 0 Flat</div>
+          </li>
+          <li><strong>SIFT 128-D Descriptor (David Lowe):</strong>
+            <ul>
+              <li><strong>Scale Invariance:</strong> 3D DoG/LoG scale-space extrema (compare <strong>26 neighbors</strong> across scales &sigma;, &sigma;<sup>2</sup>, &dots;) auto-determines window size.</li>
+              <li><strong>Illumination Invariance:</strong> <strong>Local Contrast Normalization</strong>: <em>I</em><sub>norm</sub> = (<em>I &minus; &mu;</em>) / &sigma;.</li>
+              <li><strong>Rotation Invariance:</strong> Find <strong>Dominant Orientation</strong> and subtract it from all angles (relative orientation!).</li>
+              <li><strong>Descriptor:</strong> <strong>4 &times; 4 = 16 blocks &times; 8 orientation bins</strong> (0&deg;, 45&deg;, &dots;, 315&deg;) = <strong>128-D vector</strong>!</li>
+            </ul>
+          </li>
+          <li><strong>Matching &amp; RANSAC:</strong> Match via smallest <strong>Euclidean Distance</strong> or largest <strong>Cosine Similarity</strong> (&rarr; 1); use <strong>RANSAC</strong> (random sample &rarr; estimate transform &rarr; reject high-error outliers &rarr; stop at min error).</li>
+        </ol>
+        <div class="sketch-box">
+          <img src="sketches/rev_keypoints_sift.png" alt="Harris Corner Classification and SIFT 128-D" />
+          <div class="sketch-caption">Revision Sketch 2 — Harris (λ1, λ2) decision regions, SIFT 4×4×8 = 128-D grid, and its 3 invariances.</div>
+        </div>
+      </section>
+
+      <!-- UNIT 4 -->
+      <section class="card" id="u4">
+        <h2>Unit 4 — Image Stitching &amp; Hough Transform (Lec 9)</h2>
+        <ul>
+          <li><strong>Stitching:</strong> Use <strong>Projective (8 params, trapezium)</strong> over Affine (6 params, parallelogram) + <strong>Exponential Alpha Blending</strong> <em>I</em><sub>out</sub> = (<em>w<sub>L</sub>I<sub>L</sub> + w<sub>R</sub>I<sub>R</sub></em>)/(<em>w<sub>L</sub> + w<sub>R</sub></em>) so weights sum to 1.</li>
+          <li><strong>Hough Transform Comparison:</strong>
+            <ul>
+              <li><strong>Line (2D):</strong> &rho; = <em>x</em> cos&theta; + <em>y</em> sin&theta;, <em>H</em>[&rho;, &theta;], ~<strong>72 KB</strong> (very fast).</li>
+              <li><strong>Circle (3D):</strong> <em>a = x &minus; r</em> cos&theta;, <em>b = y &minus; r</em> sin&theta;, <em>H</em>[<em>a, b, r</em>], <strong>26-neighbor</strong> 3D local max, ~<strong>477 MB</strong> (~0.5 GB).</li>
+              <li><strong>Ellipse (5D):</strong> (<em>a, b, r<sub>1</sub>, r<sub>2</sub>, &phi;</em>) &rarr; ~<strong>45 TB</strong> (impractical unless <em>r<sub>1</sub>, r<sub>2</sub></em> are fixed!).</li>
+            </ul>
+          </li>
+        </ul>
+        <p><a class="btn secondary" href="Lecture_09_Interactive.html">Open Full Lecture 9 Interactive Labs &rarr;</a></p>
+      </section>
+
+      <!-- UNIT 5 -->
+      <section class="card" id="u5">
+        <h2>Unit 5 — Clustering &amp; Segmentation Evaluation (Lec 10 &amp; 11)</h2>
+        <ul>
+          <li><strong>K-Means:</strong> Fast, needs manual <em>K</em>, spherical clusters (mean only).</li>
+          <li><strong>Mean Shift:</strong> Auto discovers <em>K</em> via sphere of radius <em>r</em>; <em>O</em>(iter<sub>max</sub>&middot;<em>n</em><sup>2</sup>) (slow &rarr; needs GPU/CUDA); <em>r</em>&rarr;1 gives <em>n</em> clusters, <em>r</em>&rarr;&infin; gives 1 cluster.</li>
+          <li><strong>Agglomerative:</strong> Bottom-up merging of closest means from <em>n</em> down to <code>target+1</code> &rarr; builds a <strong>Dendrogram</strong>. Review the {1, 30, 5, 15, 25} distance matrices!</li>
+          <li><strong>EM / GMM:</strong> Models clusters with (&pi;<sub>k</sub>, &mu;<sub>k</sub>, &Sigma;<sub>k</sub>) (tilted ellipsoids). <strong>E-Step:</strong> normalized responsibility table <em>r<sub>ik</sub></em> (row sum = 1, col sum = <em>n<sub>k</sub></em>, &sum;<em>n<sub>k</sub></em> = <em>m</em>). <strong>M-Step:</strong> &pi;<sub>k</sub> = <em>n<sub>k</sub>/m</em>, &mu;<sub>k</sub> = (1/<em>n<sub>k</sub></em>)&sum;<em>r<sub>ik</sub>x<sub>i</sub></em>, &Sigma;<sub>k</sub> = (1/<em>n<sub>k</sub></em>)&sum;<em>r<sub>ik</sub></em>(<em>x<sub>i</sub>&minus;&mu;<sub>k</sub></em>)(<em>x<sub>i</sub>&minus;&mu;<sub>k</sub></em>)<sup><em>T</em></sup>.</li>
+          <li><strong>Confusion Matrix:</strong> Maximize <strong>TP, TN</strong>; minimize <strong>FP, FN</strong>. Know Accuracy, Precision, Specificity, Recall.</li>
+        </ul>
+        <p>
+          <a class="btn secondary" href="Lecture_10_Interactive.html">Open Lecture 10 Labs &rarr;</a>
+          <a class="btn secondary" href="Lecture_11_Interactive.html">Open Lecture 11 Labs &rarr;</a>
+        </p>
+      </section>
+
+      <!-- UNIT 6 -->
+      <section class="card" id="u6">
+        <h2>Unit 6 — Eigenfaces, HOG + SVM &amp; Viola-Jones (Lec 11 &amp; 12)</h2>
+        <ul>
+          <li><strong>Eigenfaces (Turk &amp; Pentland):</strong> Flatten &Psi;<sub>i</sub> &rarr; Average &Psi;&#772; &rarr; Center &Phi;<sub>i</sub> = &Psi;<sub>i</sub> &minus; &Psi;&#772; &rarr; Matrix <em>A</em> &rarr; <strong>Trick:</strong> solve tiny <em>M&times;M</em> (<em>A<sup>T</sup>A</em>)<em>u</em> = &nu;<em>u</em>, then <strong>&lambda; = &nu;, <em>e</em> = <em>Au</em></strong> &rarr; keep top <em>K &ll; N<sup>2</sup></em> (&ge;95%/99% variance) &rarr; Nearest Neighbor!</li>
+          <li><strong>HOG + SVM (Dalal &amp; Triggs):</strong> 128&times;64 window &rarr; 16&times;8 cells (8&times;8 px) &rarr; <strong>15&times;7 = 105</strong> overlapping 2&times;2 blocks &times; (4 cells &times; 9 bins [0&deg;,180&deg;) = 36) = <strong>3,780-D</strong> vector &rarr; SVM. Scale invariant (multi-scale window), Illumination invariant (gradients). Metric: <strong>IoU</strong> = Area(GT&cap;Pred) / Area(GT&cup;Pred).</li>
+          <li><strong>Viola-Jones (15 FPS):</strong> (1) <strong>Haar-like features</strong> (+/&minus; rectangles), (2) <strong>Integral Image</strong> (<em>O</em>(1) sums), (3) <strong>AdaBoost + Cascade Classifier</strong> (early rejection of background windows).</li>
+        </ul>
+        <p><a class="btn secondary" href="Lecture_12_Interactive.html">Open Full Lecture 12 Interactive Labs &rarr;</a></p>
+      </section>
+
+      <!-- UNIT 7 -->
+      <section class="card" id="u7">
+        <h2>Unit 7 — Deep Learning, CNNs, Segmentation &amp; Detection (3 Transcribed LMS Videos)</h2>
+        <ul>
+          <li><strong>Video 1 — Neural Networks:</strong> Perceptron (<em>z = w<sup>T</sup>x + b</em>, only 2 linearly separable classes &rarr; need Multi-Layer NN); Matrix form for GPU speed; <strong>Softmax</strong> ([0,1], sum=1, differentiable); <strong>Deep (Thin &amp; Tall) vs. Shallow (Fat &amp; Short)</strong> (5&times;2000 = 17% error vs 1&times;3772 = 22%); <strong>Overfitting</strong> &amp; Validation split; <strong>Vanishing Gradient</strong> in Sigmoid/Tanh fixed by <strong>ReLU</strong> (max(0,<em>x</em>)); <strong>Dropout</strong>; zero-centered Gaussian weight init; input normalization <strong>(<em>x&minus;&mu;</em>)/(&sigma;+&epsilon;)</strong>.</li>
+          <li><strong>Video 2 — CNNs &amp; AlexNet:</strong> <strong>Local Connectivity + Parameter Sharing</strong> replace massive FC layers! Multi-channel Conv: input <em>W<sub>1</sub>&times;H<sub>1</sub>&times;D<sub>1</sub></em>, <em>K</em> filters of <em>F&times;F&times;D<sub>1</sub></em>:
+            <div class="formula"><em>W</em><sub>2</sub> = &lfloor; <span class="frac"><span class="num"><em>W</em><sub>1</sub> &minus; <em>F</em> + 2<em>P</em></span><span class="den"><em>S</em></span></span> &rfloor; + 1, &nbsp; <em>D</em><sub>2</sub> = <em>K</em>, &nbsp; Params = <em>K &middot; F<sup>2</sup> &middot; D<sub>1</sub></em> &nbsp; | &nbsp; <strong>Pooling Params = 0!</strong></div>
+            <strong>AlexNet Case Study:</strong> Input 227&times;227&times;3 &rarr; Conv1 (96 filters 11&times;11&times;3, S=4, P=0) = <strong>55&times;55&times;96 (~35K params)</strong> &rarr; Pool1 (3&times;3, S=2) = <strong>27&times;27&times;96 (0 params!)</strong> &rarr; &dots; &rarr; 6&times;6&times;256 &rarr; FC6(4096) &rarr; FC7(4096) &rarr; FC8(1000). ImageNet progress: Shallow (28%) &rarr; AlexNet (16%) &rarr; ZFNet (11%) &rarr; VGG/GoogLeNet (~7.3%) &rarr; ResNet 152 layers (~3.5%).
+          </li>
+          <li><strong>Video 3 — CNN Applications (Segmentation &amp; Detection):</strong>
+            <ul>
+              <li><strong>4 Tasks:</strong> Classification (1 label/image) · Detection (<strong>Classification Softmax + Box Regression L2 Multi-Task Loss</strong> for <em>x,y,w,h</em>) · Semantic Segmentation (label every pixel, no instance separation) · <strong>Instance Segmentation</strong> (Detection + Semantic Fusion &rarr; <strong>Mask R-CNN</strong>).</li>
+              <li><strong>Semantic Segmentation Evolution:</strong> Sliding-Patch AlexNet (biased by patch size) &rarr; FCN (<em>C&times;H&times;W</em> score volume, huge params) &rarr; <strong>Encoder-Decoder</strong> with 3 Unpooling methods: <strong>Nearest Neighbor</strong>, <strong>Bed of Nails</strong>, and <strong>Max Unpooling</strong> (restores saved encoder max indices!).</li>
+              <li><strong>Object Detection Trade-off:</strong> Two-Stage (High Accuracy): <strong>R-CNN</strong> (~49s, 2000 RoIs) &rarr; <strong>Fast R-CNN</strong> (~10&times;) &rarr; <strong>Faster R-CNN</strong> (~0.2s, <strong>250&times; faster!</strong>). One-Stage (Real-Time): <strong>YOLO</strong>, <strong>SSD</strong>, <strong>RetinaNet</strong> (Focal Loss).</li>
+            </ul>
+          </li>
+        </ul>
+        <p>
+          <a class="btn" style="background:#4f46e5;" href="Video_01_Neural_Networks.html">Video 1: NN &rarr;</a>
+          <a class="btn" style="background:#0f766e;" href="Video_02_CNN_AlexNet.html">Video 2: CNN &rarr;</a>
+          <a class="btn" style="background:#7c3aed;" href="Video_03_Segmentation_Detection.html">Video 3: Seg/Det &rarr;</a>
+        </p>
+        <div class="sketch-box">
+          <img src="sketches/vid_nn_cnn_alexnet.png" alt="ReLU vs Sigmoid and AlexNet" />
+          <div class="sketch-caption">Revision Sketch 3A — Vanishing Gradient (ReLU vs. Sigmoid) &amp; AlexNet exact calculations.</div>
+        </div>
+        <div class="sketch-box">
+          <img src="sketches/vid_seg_det.png" alt="Unpooling and Object Detection Speedup" />
+          <div class="sketch-caption">Revision Sketch 3B — 3 Unpooling methods &amp; R-CNN → Faster R-CNN vs. YOLO/SSD trade-off.</div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE REVISION LABS -->
+      <section class="card" id="labs">
+        <h2>Interactive Exam Calculators &amp; Classifiers</h2>
+
+        <div class="lab">
+          <div class="lab-header">
+            <span class="lab-tag">Exam Lab A</span>
+            <strong>Separability Speedup &amp; CNN Output Size Calculator</strong>
+          </div>
+          <div class="canvas-row">
+            <div>
+              <h3 style="margin-top:0;">1. Separable Filter Speedup</h3>
+              <div class="controls">
+                <div class="control-group"><label>Filter Height (P): <span id="spPV">7</span></label><input type="range" id="spP" min="3" max="15" step="2" value="7" oninput="calcSep()" /></div>
+                <div class="control-group"><label>Filter Width (Q): <span id="spQV">7</span></label><input type="range" id="spQ" min="3" max="15" step="2" value="7" oninput="calcSep()" /></div>
+              </div>
+              <div class="stat-grid">
+                <div class="stat-card"><div class="label">2D Ops / px (P&times;Q)</div><div class="val" id="sp2D">49</div></div>
+                <div class="stat-card"><div class="label">Separable (P+Q)</div><div class="val" id="sp1D">14</div></div>
+                <div class="stat-card"><div class="label">Speedup Ratio</div><div class="val" id="spRat" style="color:var(--green);">3.50&times;</div></div>
+              </div>
+            </div>
+            <div>
+              <h3 style="margin-top:0;">2. CNN Conv Layer Output Size</h3>
+              <div class="controls">
+                <div class="control-group"><label>Input (W): <span id="cWV">32</span></label><input type="range" id="cW" min="8" max="224" step="8" value="32" oninput="calcCNN()" /></div>
+                <div class="control-group"><label>Filter (F): <span id="cFV">3</span></label><input type="range" id="cF" min="1" max="11" step="2" value="3" oninput="calcCNN()" /></div>
+                <div class="control-group"><label>Padding (P): <span id="cPV">1</span></label><input type="range" id="cP" min="0" max="5" step="1" value="1" oninput="calcCNN()" /></div>
+                <div class="control-group"><label>Stride (S): <span id="cSV">1</span></label><input type="range" id="cS" min="1" max="4" step="1" value="1" oninput="calcCNN()" /></div>
+              </div>
+              <div class="stat-grid">
+                <div class="stat-card"><div class="label">Formula</div><div class="val" id="cForm" style="font-size:0.9rem;">(32-3+2)/1 + 1</div></div>
+                <div class="stat-card"><div class="label">Output Size (O&times;O)</div><div class="val" id="cOut" style="color:var(--purple);">32 &times; 32</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab">
+          <div class="lab-header">
+            <span class="lab-tag" style="background:var(--teal);">Exam Lab B</span>
+            <strong>Harris Corner Response Simulator: R = &lambda;<sub>1</sub>&lambda;<sub>2</sub> &minus; k(&lambda;<sub>1</sub> + &lambda;<sub>2</sub>)<sup>2</sup></strong>
+          </div>
+          <div class="controls">
+            <div class="control-group"><label>&lambda;<sub>1</sub> (Variation Dir 1): <span id="l1V">8.0</span></label><input type="range" id="l1S" min="0" max="10" step="0.5" value="8" oninput="calcHarris()" /></div>
+            <div class="control-group"><label>&lambda;<sub>2</sub> (Variation Dir 2): <span id="l2V">7.5</span></label><input type="range" id="l2S" min="0" max="10" step="0.5" value="7.5" oninput="calcHarris()" /></div>
+            <div class="control-group"><label>Empirical k: <span id="hkV">0.05</span></label><input type="range" id="hkS" min="0.04" max="0.06" step="0.005" value="0.05" oninput="calcHarris()" /></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">det(M) = &lambda;<sub>1</sub>&lambda;<sub>2</sub></div><div class="val" id="hDet">—</div></div>
+            <div class="stat-card"><div class="label">trace(M) = &lambda;<sub>1</sub>+&lambda;<sub>2</sub></div><div class="val" id="hTr">—</div></div>
+            <div class="stat-card"><div class="label">Harris Response R</div><div class="val" id="hR">—</div></div>
+            <div class="stat-card"><div class="label">Classification</div><div class="val" id="hClass" style="font-size:0.95rem;">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FLASHCARDS -->
+      <section class="card" id="flashcards">
+        <h2>Interactive Formula &amp; Concept Flashcards (Click to Flip!)</h2>
+        <div class="flash-grid" id="fcGrid"></div>
+      </section>
+
+      <!-- MOCK EXAM -->
+      <section class="card" id="mock">
+        <h2>20-Question Final Mock Exam (Full Scope)</h2>
+        <div class="score-banner">
+          <div><strong>Live Mock Exam Tracker</strong><div style="font-size:0.86rem;opacity:0.9;">Covers every unit from Convolution through Viola-Jones &amp; CNNs</div></div>
+          <div style="font-size:1.35rem;font-weight:800;">Score: <span id="mockScore">0</span> / 20 (<span id="mockAns">0</span> answered)</div>
+          <button class="btn secondary" onclick="resetMock()">Reset Exam</button>
+        </div>
+        <div id="mockQuiz"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js?v=4"></script>
+  <script>
+    // --- LAB A ---
+    function calcSep() {
+      const P = +document.getElementById('spP').value, Q = +document.getElementById('spQ').value;
+      document.getElementById('spPV').textContent = P; document.getElementById('spQV').textContent = Q;
+      document.getElementById('sp2D').textContent = P * Q; document.getElementById('sp1D').textContent = P + Q;
+      document.getElementById('spRat').textContent = ((P * Q) / (P + Q)).toFixed(2) + '×';
+    }
+    function calcCNN() {
+      const W = +document.getElementById('cW').value, F = +document.getElementById('cF').value;
+      const P = +document.getElementById('cP').value, S = +document.getElementById('cS').value;
+      document.getElementById('cWV').textContent = W; document.getElementById('cFV').textContent = F;
+      document.getElementById('cPV').textContent = P; document.getElementById('cSV').textContent = S;
+      const O = Math.floor((W - F + 2 * P) / S) + 1;
+      document.getElementById('cForm').textContent = `⌊(${W}-${F}+${2*P})/${S}⌋+1`;
+      document.getElementById('cOut').textContent = `${O} × ${O}`;
+    }
+
+    // --- LAB B: HARRIS ---
+    function calcHarris() {
+      const l1 = +document.getElementById('l1S').value, l2 = +document.getElementById('l2S').value;
+      const k = +document.getElementById('hkS').value;
+      document.getElementById('l1V').textContent = l1.toFixed(1); document.getElementById('l2V').textContent = l2.toFixed(1);
+      document.getElementById('hkV').textContent = k.toFixed(3);
+      const det = l1 * l2, tr = l1 + l2, R = det - k * tr * tr;
+      document.getElementById('hDet').textContent = det.toFixed(1);
+      document.getElementById('hTr').textContent = tr.toFixed(1);
+      document.getElementById('hR').textContent = R.toFixed(2);
+      const cl = document.getElementById('hClass');
+      if (Math.abs(R) < 1.2 && l1 < 2 && l2 < 2) { cl.textContent = 'FLAT Region (|R| ≈ 0)'; cl.style.color = 'var(--primary)'; }
+      else if (R < 0) { cl.textContent = 'EDGE (R < 0)'; cl.style.color = 'var(--orange)'; }
+      else { cl.textContent = 'CORNER / KEYPOINT (R > 0)!'; cl.style.color = 'var(--green)'; }
+    }
+
+    // --- FLASHCARDS ---
+    const cards = [
+      ['Unit 1', 'Why does Box filter cause Ringing while Gaussian does not?', 'Box FT is sinc(x)=sin(x)/x (oscillates → ringing). Gaussian FT is another Gaussian (smooth, no ringing).'],
+      ['Unit 1', 'Separability Speedup Formula?', 'Speedup = (P × Q) / (P + Q). Example: 11×11 → 121/22 = 5.5× faster!'],
+      ['Unit 1', 'Low-Pass vs High-Pass Normalization Rule?', 'Low-Pass (all positive) MUST divide by sum (→ 1). High-Pass (+ and −, sum = 0) needs NO normalization!'],
+      ['Unit 2', 'Best filter for Salt & Pepper noise?', 'Median Filter (non-linear): sorts odd window (3×3, 5×5) and picks middle value.'],
+      ['Unit 2', 'How does LoG detect Edges vs Keypoints?', 'Edges = Sign Changes (Zero-Crossings, 1-px thick). Keypoints = Local Maxima / Minima after thresholding.'],
+      ['Unit 2', '5 Steps of Canny Optimal Edge Detection?', '1) Grayscale → 2) Deriv of Gaussian (Gx, Gy) → 3) Mag & Angle → 4) Non-Max Suppression → 5) Hysteresis Thresholding.'],
+      ['Unit 3', 'Harris Corner Formula & Sign Rules?', 'R = det(M) − k·[trace(M)]², k ∈ [0.04, 0.06]. R > 0: Corner, R < 0: Edge, |R| ≈ 0: Flat.'],
+      ['Unit 3', 'How does SIFT achieve 128-D + 3 Invariances?', '4×4 blocks × 8 bins = 128-D. Scale: 3D DoG (26 nbrs); Illum: (I−μ)/σ; Rotation: subtract dominant angle.'],
+      ['Unit 4', 'Hough Memory: Line vs Circle vs Ellipse?', 'Line (2D): ~72 KB. Circle (3D, 26-nbr max): ~477 MB. Ellipse (5D): ~45 TB (fix r1, r2 to make feasible!).'],
+      ['Unit 5', 'EM Algorithm: E-Step vs M-Step?', 'E-Step: r_ik = π_k N(x_i) / Σ π_j N(x_i), n_k = Σ r_ik. M-Step: π_k = n_k/m, μ_k = Σ r_ik x_i / n_k, Σ_k = weighted cov.'],
+      ['Unit 6', 'Turk & Pentland Eigenfaces 2-Line Proof?', 'Solve (A^T A)u = νu (M×M). Multiply left by A → (AA^T)(Au) = ν(Au) ⇒ λ = ν, e = Au (normalized)!'],
+      ['Unit 6', 'HOG 3,780-D Derivation & Viola-Jones 3 Pillars?', 'HOG: 128×64 → 16×8 cells → 15×7 blocks × 4×9 = 3,780. VJ: Haar features + Integral Image O(1) + AdaBoost/Cascade.']
+    ];
+    const fcGrid = document.getElementById('fcGrid');
+    cards.forEach(([tag, q, a]) => {
+      const d = document.createElement('div');
+      d.className = 'flashcard';
+      d.innerHTML = `<div><span class="fc-tag">${tag}</span><div class="fc-front">${q}</div></div><div class="fc-back">${a}</div>`;
+      d.onclick = () => d.classList.toggle('flipped');
+      fcGrid.appendChild(d);
+    });
+
+    // --- 20-QUESTION MOCK EXAM ---
+    const mockQs = [
+      { q: 'Which filter removes Salt & Pepper noise most cleanly without blurring edges?', opts: ['Box Filter', 'Sobel Filter', 'Median Filter', 'Laplacian'], ans: 2, exp: 'Sorting moves extreme 0/255 impulses to the ends, so picking the middle eliminates Salt & Pepper.' },
+      { q: 'What is the speedup ratio of separating an 11×11 Gaussian filter into 11×1 and 1×11?', opts: ['2.5×', '5.5×', '11×', '121×'], ans: 1, exp: 'Speedup = (P×Q)/(P+Q) = 121 / 22 = 5.5×.' },
+      { q: 'Why do High-Pass derivative filters NOT require dividing by a normalization sum?', opts: ['Their sum is 0 (mixed + and − weights)', 'They are non-linear', 'They always output 255', 'They only run on binary images'], ans: 0, exp: 'Derivative filters sum to 0 and highlight changes; Low-Pass filters (all +) must be normalized so averages stay in [0,255].' },
+      { q: 'What distinguishes Sobel from Prewitt edge filters?', opts: ['Sobel is 5×5', 'Sobel weights center row/col by 2 for center priority', 'Prewitt is non-linear', 'Sobel is a low-pass filter'], ans: 1, exp: 'Sobel uses [-1, -2, -1] / [1, 2, 1] to give higher weight to the center pixel.' },
+      { q: 'In the Lec 7 5×5 high-order Laplacian mask built from [-1, 16, -30, 16, -1]/12 in x and y, what is the center value?', opts: ['-30', '-60', '8', '4'], ans: 1, exp: 'Adding the x-direction (-30) and y-direction (-30) at the center yields -60!' },
+      { q: 'In Canny Edge Detection, what is the purpose of Non-Maximum Suppression (NMS)?', opts: ['Remove Salt & Pepper noise', 'Thin thick gradient ridges down to 1-pixel-wide edges', 'Convert RGB to Grayscale', 'Compute the Integral Image'], ans: 1, exp: 'NMS interpolates along the gradient angle and keeps only local peaks, thinning edges to 1 pixel.' },
+      { q: 'In LoG edge detection, edges are located at:', opts: ['All positive values', 'Sign changes (Zero-Crossings)', 'Flat zero regions', 'Maximum intensity pixels'], ans: 1, exp: 'Sign changes between neighboring LoG pixels mark exact 1-pixel edge locations.' },
+      { q: 'In the Harris Corner Detector R = det(M) − k·[trace(M)]², what does R < 0 indicate?', opts: ['Corner / Keypoint', 'Flat region', 'Edge', 'Noise only'], ans: 2, exp: 'R > 0 = Corner, R < 0 = Edge (one large λ, one small λ), |R| ≈ 0 = Flat.' },
+      { q: 'How does SIFT achieve Illumination Invariance inside each keypoint window?', opts: ['Gamma correction', 'Local Contrast Normalization: (I − μ) / σ', 'Median filtering', 'Using only the Hue channel'], ans: 1, exp: 'Centering by window mean μ and dividing by standard deviation σ cancels out lighting scale/shift.' },
+      { q: 'Why does SIFT produce a 128-element feature vector?', opts: ['8×8 cells × 2 bins', '4×4 blocks (16) × 8 orientation bins = 128', '16×8 cells', '128×1 pixels'], ans: 1, exp: 'Every keypoint window is divided into 4×4 = 16 blocks, each with an 8-bin orientation histogram → 128 values.' },
+      { q: 'In Panorama Image Stitching, why is Projective preferred over Affine?', opts: ['Affine has more parameters', 'Projective (8 params, trapezium) matches human eye/camera perspective', 'Affine cannot rotate images', 'Projective removes illumination seams'], ans: 1, exp: 'Affine keeps parallel lines parallel (parallelogram) causing misalignment; Projective matches 3D perspective.' },
+      { q: 'In 3D Circle Hough Transform H[a,b,r], how many neighbors define a 3D local maximum?', opts: ['8', '16', '26', '27'], ans: 2, exp: '8 in same slice + 9 above + 9 below = 26 neighbors.' },
+      { q: 'How can 5D Ellipse Hough Transform (~45 TB) be made practical?', opts: ['Use smaller bytes', 'Fix known semi-axes r1 and r2 to reduce from 5D to 3D', 'Switch to Cartesian y=mx+c', 'Use K-Means'], ans: 1, exp: 'Fixing r1 and r2 drops the accumulator from 5D to 3D (a, b, φ).' },
+      { q: 'What is the time complexity of Mean Shift clustering?', opts: ['O(n)', 'O(n log n)', 'O(iter_max · n²)', 'O(K · n)'], ans: 2, exp: 'Each of the n centers scans all n points for up to iter_max iterations → O(iter_max · n²).' },
+      { q: 'In Agglomerative clustering on {1, 30, 5, 15, 25}, what are the first two merges?', opts: ['{1,5} then {25,30}', '{15,25} then {1,5}', '{25,30} then {15,30}', '{1,15} then {5,25}'], ans: 0, exp: 'd(1,5)=4 is smallest (mean=3), then d(25,30)=5 (mean=27.5).' },
+      { q: 'In EM / GMM, what does the covariance matrix Σ_k capture that K-Means misses?', opts: ['Cluster center only', 'Cluster spread, shape, and orientation (tilted ellipsoids)', 'Number of pixels in image', 'Gradient angle'], ans: 1, exp: 'Σ_k models elliptical shape/orientation, letting EM separate clusters even with identical means.' },
+      { q: 'In Eigenfaces, why do we solve (A^T A)u = νu instead of (A A^T)e = λe?', opts: ['A^T A is M×M, vastly smaller than N²×N²', 'A A^T has negative eigenvalues', 'A^T A requires no mean subtraction', 'A A^T cannot be multiplied'], ans: 0, exp: 'For 256×256 images, N²=65,536 while M is much smaller; e = Au recovers the exact eigenfaces!' },
+      { q: 'For a 128×128 vehicle HOG window (8×8 cells, overlapping 2×2 blocks, 9 bins), what is the HOG vector length?', opts: ['3,780', '8,100', '4,096', '9,216'], ans: 1, exp: '16×16 cells → 15×15 = 225 overlapping blocks × (4×9 = 36) = 8,100 features!' },
+      { q: 'In Viola-Jones, what gives O(1) rectangular sum computation and what skips ~99% of background windows?', opts: ['SIFT and RANSAC', 'Integral Image and Cascade Classifier', 'Sobel and NMS', 'PCA and Nearest Neighbor'], ans: 1, exp: 'Integral Image computes any rectangle sum in 4 lookups; Cascade rejects non-faces at early stages.' },
+      { q: 'In a CNN, a 32×32 input convolved with a 5×5 filter, Padding P=0, Stride S=1 produces what output size?', opts: ['32×32', '28×28', '27×27', '16×16'], ans: 1, exp: 'O = ⌊(32 − 5 + 0) / 1⌋ + 1 = 28 → 28×28.' }
+    ];
+
+    let score = 0, answered = 0;
+    function renderMock() {
+      score = 0; answered = 0;
+      document.getElementById('mockScore').textContent = 0;
+      document.getElementById('mockAns').textContent = 0;
+      const wrap = document.getElementById('mockQuiz');
+      wrap.innerHTML = '';
+      mockQs.forEach((q, qi) => {
+        const box = document.createElement('div');
+        box.className = 'quiz-q';
+        box.innerHTML = `<p>Q${qi + 1}. ${q.q}</p><div class="quiz-opts"></div><div class="quiz-feedback"></div>`;
+        const optsDiv = box.querySelector('.quiz-opts');
+        const fb = box.querySelector('.quiz-feedback');
+        q.opts.forEach((opt, oi) => {
+          const btn = document.createElement('button');
+          btn.className = 'quiz-opt';
+          btn.textContent = opt;
+          btn.onclick = () => {
+            optsDiv.querySelectorAll('button').forEach((b, idx) => {
+              b.disabled = true;
+              if (idx === q.ans) b.classList.add('correct');
+              else if (idx === oi) b.classList.add('wrong');
+            });
+            answered++;
+            if (oi === q.ans) score++;
+            document.getElementById('mockScore').textContent = score;
+            document.getElementById('mockAns').textContent = answered;
+            fb.textContent = (oi === q.ans ? 'Correct! ' : 'Not quite. ') + q.exp;
+            fb.style.color = oi === q.ans ? 'var(--green)' : 'var(--red)';
+          };
+          optsDiv.appendChild(btn);
+        });
+        wrap.appendChild(box);
+      });
+    }
+    function resetMock() { renderMock(); }
+
+    calcSep();
+    calcCNN();
+    calcHarris();
+    renderMock();
+  </script>
+</body>
+</html>
