@@ -620,11 +620,20 @@ function initQuiz(containerId, questions) {
   document.getElementById('mv-ai-open-gemini').onclick = async () => {
     try {
       await navigator.clipboard.writeText(buildExternalPrompt());
-      statusEl.textContent = 'تم النسخ! اعمل Ctrl+V في Gemini Pro ✓';
+      statusEl.textContent = 'تم النسخ! اعمل Ctrl+V في نافذة Gemini Pro ✓';
     } catch {
-      statusEl.textContent = 'Opening Gemini Pro...';
+      statusEl.textContent = 'Opening Gemini Pro pop-up...';
     }
-    window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    const w = 460;
+    const h = Math.min(820, (window.screen.availHeight || 800) - 60);
+    const left = Math.max(0, (window.screen.availLeft || 0) + (window.screen.availWidth || 1280) - w - 16);
+    const top = (window.screen.availTop || 0) + 30;
+    const pop = window.open(
+      'https://gemini.google.com/app',
+      'mvGeminiPopup',
+      `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+    if (pop) pop.focus();
   };
 
   async function callChromeNano(userText, onChunk) {
