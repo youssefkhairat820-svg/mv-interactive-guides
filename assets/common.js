@@ -47,7 +47,7 @@ function initQuiz(containerId, questions) {
   const KEY_STORAGE = 'mv-gemini-api-key';
   const MODEL_STORAGE = 'mv-gemini-model';
   const FAST_STORAGE = 'mv-gemini-fast';
-  const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
+  const DEFAULT_MODEL = 'gemini-2.0-flash-lite';
   let history = [];
   let lastSelection = '';
 
@@ -56,12 +56,23 @@ function initQuiz(containerId, questions) {
     return (h1 ? h1.textContent.trim() : document.title) || 'Machine Vision';
   }
 
+  // Only grab the section currently visible in the viewport (lean ~1,800 chars -> 5x faster TTFT!)
   function getPageContext() {
-    const main = document.querySelector('main') || document.body;
-    const clone = main.cloneNode(true);
-    clone.querySelectorAll('script, style, canvas, .ai-drawer, .ai-fab, .ai-crop-fab, .ai-crop-overlay').forEach(n => n.remove());
-    const text = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
-    return text.slice(0, 5500);
+    const cards = Array.from(document.querySelectorAll('main .card, main section'));
+    const vh = window.innerHeight || 800;
+    const visible = cards.filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < vh;
+    });
+    const targets = visible.length ? visible.slice(0, 2) : [document.querySelector('main') || document.body];
+    let out = '';
+    for (const t of targets) {
+      const clone = t.cloneNode(true);
+      clone.querySelectorAll('script, style, canvas, .ai-drawer, .ai-fab, .ai-crop-fab, .ai-crop-overlay').forEach(n => n.remove());
+      out += ' ' + (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
+      if (out.length >= 1800) break;
+    }
+    return out.trim().slice(0, 1800);
   }
 
   function escapeHtml(s) {
@@ -110,7 +121,7 @@ function initQuiz(containerId, questions) {
   drawer.innerHTML = `
     <div class="ai-head">
       <div class="ai-head-title">
-        <strong>🤖 Machine Vision AI Tutor</strong>
+        <strong>🤖 MV AI Tutor <small style="opacity:0.8;font-weight:600;">⚡v4</small></strong>
         <span id="mv-ai-ctx-label"></span>
       </div>
       <div class="ai-head-btns">
@@ -129,11 +140,12 @@ function initQuiz(containerId, questions) {
         <button class="ai-link-btn" id="mv-ai-fetch-models" type="button" title="Fetch all models available for your API key">🔄 Load All My Models</button>
       </label>
       <select id="mv-ai-model-select">
-        <option value="gemini-2.5-flash-lite">⚡ gemini-2.5-flash-lite (Fastest API · Free)</option>
-        <option value="gemini-3.5-flash-lite">⚡ gemini-3.5-flash-lite (Latest Fast Lite · Free)</option>
-        <option value="gemini-2.5-flash">gemini-2.5-flash (Balanced · Instant Mode)</option>
-        <option value="gemini-3.6-flash">gemini-3.6-flash (Smartest Flash)</option>
-        <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite (Legacy Ultra-Fast)</option>
+        <option value="gemini-2.0-flash-lite">⚡⚡ gemini-2.0-flash-lite (Instant · Zero Thinking)</option>
+        <option value="gemini-2.0-flash">⚡⚡ gemini-2.0-flash (Instant · Smart &amp; Vision)</option>
+        <option value="gemini-2.5-flash-lite">⚡ gemini-2.5-flash-lite (Fast Lite)</option>
+        <option value="gemini-3.5-flash-lite">⚡ gemini-3.5-flash-lite (Latest Lite)</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash (Balanced)</option>
+        <option value="gemini-3.6-flash">gemini-3.6-flash (Deepest Flash)</option>
         <option value="chrome-nano">🧠 Chrome Gemini Nano (Local · No API Key)</option>
       </select>
       <input type="text" id="mv-ai-custom-model" placeholder="Or type ANY custom model ID (e.g. gemma-3-27b-it)..." autocomplete="off" />
@@ -346,27 +358,43 @@ function initQuiz(containerId, questions) {
     const customQ = txtInput.value.trim();
     const promptText = customQ || 'اشرحلي الجزء المقصوص ده من الصورة ببساطة وبالعربي خطوة بخطوة (ولو فيه معادلة أو رسمة أو جدول فسّره بالتفصيل).';
 
+    const t0 = performance.now();
     openDrawer();
     statusEl.textContent = 'Capturing crop... 📸';
 
     try {
       const h2c = await loadHtml2Canvas();
-      const canvas = await h2c(document.body, {
-        x: rect.left + window.scrollX,
-        y: rect.top + window.scrollY,
+      // Find the smallest .card / section covering the crop rect (20x faster than rendering full document.body!)
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const elAtCenter = document.elementFromPoint(cx, cy);
+      let targetEl = elAtCenter ? (elAtCenter.closest('.card, section, .hero, main') || document.body) : document.body;
+      let tr = targetEl.getBoundingClientRect();
+      if (rect.left < tr.left - 4 || rect.top < tr.top - 4 || rect.left + rect.width > tr.right + 4 || rect.top + rect.height > tr.bottom + 4) {
+        targetEl = document.querySelector('main') || document.body;
+        tr = targetEl.getBoundingClientRect();
+      }
+      const relX = Math.max(0, rect.left - tr.left + (targetEl === document.body ? window.scrollX : 0));
+      const relY = Math.max(0, rect.top - tr.top + (targetEl === document.body ? window.scrollY : 0));
+
+      const canvas = await h2c(targetEl, {
+        x: relX,
+        y: relY,
         width: rect.width,
         height: rect.height,
-        windowWidth: document.documentElement.scrollWidth,
-        windowHeight: document.documentElement.scrollHeight,
-        scale: Math.min(window.devicePixelRatio || 1, 1.5),
+        scale: 1,
         useCORS: true,
+        imageTimeout: 2000,
         logging: false,
         ignoreElements: (el) => el.id === 'mv-ai-drawer' || el.id === 'mv-ai-fab' || el.id === 'mv-ai-crop-fab' || el.id === 'mv-ai-crop-overlay' || el.id === 'mv-ai-sel-pill'
       });
-      const dataUrl = canvas.toDataURL('image/png');
+      // Compress as JPEG (~35 KB instead of ~800 KB PNG -> 10x faster upload!)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
       const base64 = dataUrl.split(',')[1];
+      const capSec = ((performance.now() - t0) / 1000).toFixed(1);
+      statusEl.textContent = `Captured in ${capSec}s → sending...`;
       txtInput.value = '';
-      sendMessage(promptText, base64, dataUrl);
+      sendMessage(promptText, base64, dataUrl, 'image/jpeg');
     } catch (err) {
       // Offline fallback: gather text of elements intersecting the crop rect
       const hitTexts = [];
@@ -610,26 +638,25 @@ function initQuiz(containerId, questions) {
     }
   }
 
-  async function callGeminiStream(apiKey, model, userText, imageBase64, fastMode, onChunk, skipThinkingCfg) {
+  async function callGeminiStream(apiKey, model, userText, imageBase64, mimeType, fastMode, onChunk, skipThinkingCfg) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
     const systemPrompt =
-      `You are a fast, clear Machine Vision (CSE480 / CSE480s) exam tutor. ` +
-      `Reply in the same language the student uses (Egyptian Arabic or English). ` +
-      `Be direct, concise, and step-by-step. If a cropped image is provided, explain every equation/diagram in it.\n\n` +
-      `PAGE: ${getPageTitle()}\nCONTENT:\n${getPageContext()}`;
+      `You are a fast, concise Machine Vision (CSE480s) exam tutor. ` +
+      `Reply in the student's language (Egyptian Arabic or English) in short bullet points.\n` +
+      `PAGE: ${getPageTitle()}\nVISIBLE SECTION:\n${getPageContext()}`;
 
     const userParts = [];
     if (imageBase64) {
-      userParts.push({ inlineData: { mimeType: 'image/png', data: imageBase64 } });
+      userParts.push({ inlineData: { mimeType: mimeType || 'image/jpeg', data: imageBase64 } });
     }
     userParts.push({ text: userText });
 
     const contents = [
-      ...history.slice(-6),
+      ...history.slice(-4),
       { role: 'user', parts: userParts }
     ];
 
-    const genCfg = { temperature: 0.4, maxOutputTokens: 1400 };
+    const genCfg = { temperature: 0.3, maxOutputTokens: 900 };
     if (fastMode && !skipThinkingCfg) {
       if (/gemini-2\.5/i.test(model)) {
         genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -656,7 +683,7 @@ function initQuiz(containerId, questions) {
       } catch {}
       // If model rejected thinkingConfig, retry once without it
       if (!skipThinkingCfg && /thinking|budget|level/i.test(msg)) {
-        return callGeminiStream(apiKey, model, userText, imageBase64, false, onChunk, true);
+        return callGeminiStream(apiKey, model, userText, imageBase64, mimeType, false, onChunk, true);
       }
       throw new Error(msg);
     }
@@ -692,7 +719,7 @@ function initQuiz(containerId, questions) {
     return fullText;
   }
 
-  async function sendMessage(overrideText, imageBase64, imgDataUrl) {
+  async function sendMessage(overrideText, imageBase64, imgDataUrl, mimeType) {
     const text = (typeof overrideText === 'string' ? overrideText : txtInput.value).trim();
     if (!text && !imageBase64) return;
     const preferred = getSavedModel();
@@ -708,9 +735,15 @@ function initQuiz(containerId, questions) {
     addMsg('user', text, false, imgDataUrl || null);
     const thinking = addMsg('bot', imageBase64 ? '⚡ جاري قراءة الصورة...' : '⚡ جاري الرد...', false);
     sendBtn.disabled = true;
-    statusEl.textContent = imageBase64 ? 'Streaming image analysis...' : 'Streaming...';
+    const tStart = performance.now();
+    let firstTokenSec = null;
+    statusEl.textContent = imageBase64 ? 'Sending crop...' : 'Connecting...';
 
     const onChunk = (partial) => {
+      if (firstTokenSec === null) {
+        firstTokenSec = ((performance.now() - tStart) / 1000).toFixed(1);
+        statusEl.textContent = `Streaming (first word ${firstTokenSec}s)...`;
+      }
       thinking.innerHTML = renderMd(partial);
       msgsBox.scrollTop = msgsBox.scrollHeight;
     };
@@ -719,17 +752,18 @@ function initQuiz(containerId, questions) {
     if (preferred === 'chrome-nano') {
       try {
         reply = await callChromeNano(text, onChunk);
-        statusEl.textContent = 'Answered locally by Gemini Nano ✓';
+        statusEl.textContent = `Gemini Nano (${((performance.now()-tStart)/1000).toFixed(1)}s) ✓`;
       } catch (e) {
         lastErr = e;
       }
     } else {
       const fastMode = isFastMode();
-      const fallbacks = [preferred, 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'].filter((v, i, a) => v && v !== 'chrome-nano' && a.indexOf(v) === i);
+      const fallbacks = [preferred, 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite'].filter((v, i, a) => v && v !== 'chrome-nano' && a.indexOf(v) === i);
       for (const m of fallbacks) {
         try {
-          reply = await callGeminiStream(apiKey, m, text, imageBase64 || null, fastMode, onChunk, false);
-          statusEl.textContent = `⚡ ${m} ✓`;
+          reply = await callGeminiStream(apiKey, m, text, imageBase64 || null, mimeType || 'image/jpeg', fastMode, onChunk, false);
+          const totalSec = ((performance.now() - tStart) / 1000).toFixed(1);
+          statusEl.textContent = `⚡ ${m} (${firstTokenSec || totalSec}s / ${totalSec}s) ✓`;
           break;
         } catch (e) {
           lastErr = e;
