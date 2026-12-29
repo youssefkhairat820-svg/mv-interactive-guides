@@ -84,6 +84,20 @@ function initQuiz(containerId, questions) {
   fab.innerHTML = '🤖 اسأل الـ AI';
   fab.title = 'Open AI Study Tutor';
 
+  const cropFab = document.createElement('button');
+  cropFab.className = 'ai-crop-fab';
+  cropFab.id = 'mv-ai-crop-fab';
+  cropFab.innerHTML = '✂️ قص واسأل';
+  cropFab.title = 'Crop any diagram, equation, or table and ask AI';
+
+  const cropOverlay = document.createElement('div');
+  cropOverlay.className = 'ai-crop-overlay';
+  cropOverlay.id = 'mv-ai-crop-overlay';
+  cropOverlay.innerHTML = `
+    <div class="ai-crop-banner" dir="auto">✂️ اسحب بالماوس لقص أي رسمة أو معادلة أو جدول — اضغط Esc للإلغاء</div>
+    <div class="ai-crop-box" id="mv-ai-crop-box"></div>
+  `;
+
   const selPill = document.createElement('button');
   selPill.className = 'ai-sel-pill';
   selPill.id = 'mv-ai-sel-pill';
@@ -99,6 +113,7 @@ function initQuiz(containerId, questions) {
         <span id="mv-ai-ctx-label"></span>
       </div>
       <div class="ai-head-btns">
+        <button class="ai-icon-btn" id="mv-ai-crop-in" title="Crop screenshot from page">✂️ Crop</button>
         <button class="ai-icon-btn" id="mv-ai-gear" title="API Key Settings">⚙️ Key</button>
         <button class="ai-icon-btn" id="mv-ai-clear" title="Clear Chat">🗑️</button>
         <button class="ai-icon-btn" id="mv-ai-close" title="Close">✕</button>
@@ -143,9 +158,12 @@ function initQuiz(containerId, questions) {
   `;
 
   document.body.appendChild(fab);
+  document.body.appendChild(cropFab);
+  document.body.appendChild(cropOverlay);
   document.body.appendChild(selPill);
   document.body.appendChild(drawer);
 
+  const cropBox = document.getElementById('mv-ai-crop-box');
   const ctxLabel = document.getElementById('mv-ai-ctx-label');
   const settingsBox = document.getElementById('mv-ai-settings');
   const keyInput = document.getElementById('mv-ai-key-input');
@@ -159,15 +177,24 @@ function initQuiz(containerId, questions) {
   keyInput.value = localStorage.getItem(KEY_STORAGE) || '';
   modelSelect.value = localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL;
 
-  function addMsg(role, text, isHtml) {
+  function addMsg(role, text, isHtml, imgDataUrl) {
     const div = document.createElement('div');
     div.className = 'ai-msg ' + role;
     div.setAttribute('dir', 'auto');
-    if (isHtml) div.innerHTML = text;
-    else div.textContent = text;
+    if (imgDataUrl) {
+      const img = document.createElement('img');
+      img.src = imgDataUrl;
+      img.className = 'ai-snip-thumb';
+      img.alt = 'Cropped region';
+      div.appendChild(img);
+    }
+    const content = document.createElement('div');
+    if (isHtml) content.innerHTML = text;
+    else content.textContent = text;
+    div.appendChild(content);
     msgsBox.appendChild(div);
     msgsBox.scrollTop = msgsBox.scrollHeight;
-    return div;
+    return content;
   }
 
   function welcome() {
@@ -176,8 +203,8 @@ function initQuiz(containerId, questions) {
     addMsg('bot', renderMd(
       `أهلاً بك! أنا مساعدك لمادة **Machine Vision** — وفاهم تلقائياً محتوى الصفحة الحالية (**${getPageTitle()}**).\n\n` +
       (hasKey
-        ? 'اسألني عن أي معادلة أو خطوة عطلت فيها، أو علّم (Highlight) على أي سطر في الصفحة وهشرحهولك فوراً!'
-        : '🔑 حط الـ **Gemini API Key** المجاني بتاعك فوق من ⚙️ (بيتحفظ على جهازك إنت بس)، أو استخدم زرار **📋 Copy for ChatGPT / Gemini** تحت لو معندكش Key.')
+        ? 'اضغط **✂️ قص واسأل (Crop)** عشان تقص أي رسمة أو معادلة أو جدول زي الـ Screenshot وأشرحهولك فوراً، أو علّم على أي نص، أو اعمل `Ctrl+V` لأي صورة!'
+        : '🔑 حط الـ **Gemini API Key** المجاني بتاعك فوق من ⚙️ (بيتحفظ على جهازك إنت بس)، وبعدها تقدر تستخدم **✂️ Crop** عشان تقص أي جزء وتبعته للـ AI فوراً!')
     ), true);
   }
   welcome();
@@ -185,6 +212,7 @@ function initQuiz(containerId, questions) {
   function openDrawer() {
     drawer.classList.add('open');
     fab.style.display = 'none';
+    cropFab.style.display = 'none';
     selPill.classList.remove('show');
     if (!localStorage.getItem(KEY_STORAGE)) settingsBox.classList.add('open');
     txtInput.focus();
@@ -192,12 +220,190 @@ function initQuiz(containerId, questions) {
   function closeDrawer() {
     drawer.classList.remove('open');
     fab.style.display = 'inline-flex';
+    cropFab.style.display = 'inline-flex';
   }
 
   fab.onclick = openDrawer;
   document.getElementById('mv-ai-close').onclick = closeDrawer;
   document.getElementById('mv-ai-gear').onclick = () => settingsBox.classList.toggle('open');
   document.getElementById('mv-ai-clear').onclick = () => { history = []; welcome(); };
+
+  // =========================================================================
+  // Screenshot Crop / Snipping Tool (html2canvas + Gemini Vision)
+  // =========================================================================
+  let h2cPromise = null;
+  function loadHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (h2cPromise) return h2cPromise;
+    h2cPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+      s.onload = () => window.html2canvas ? resolve(window.html2canvas) : reject(new Error('html2canvas load failed'));
+      s.onerror = () => reject(new Error('Network error loading crop engine'));
+      document.head.appendChild(s);
+    });
+    return h2cPromise;
+  }
+
+  let cropping = false, dragStartX = 0, dragStartY = 0, dragging = false;
+
+  function startCropMode() {
+    selPill.classList.remove('show');
+    drawer.classList.remove('open');
+    fab.style.display = 'none';
+    cropFab.style.display = 'none';
+    cropBox.style.display = 'none';
+    cropOverlay.classList.add('active');
+    cropping = true;
+    dragging = false;
+    loadHtml2Canvas().catch(() => {}); // Preload while user drags
+  }
+
+  function exitCropMode(reopen) {
+    cropping = false;
+    dragging = false;
+    cropOverlay.classList.remove('active');
+    cropBox.style.display = 'none';
+    if (reopen) openDrawer();
+    else closeDrawer();
+  }
+
+  cropFab.onclick = startCropMode;
+  document.getElementById('mv-ai-crop-in').onclick = startCropMode;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && cropping) exitCropMode(false);
+  });
+
+  function getPoint(e) {
+    if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  function onCropDown(e) {
+    if (!cropping) return;
+    e.preventDefault();
+    const pt = getPoint(e);
+    dragStartX = pt.x;
+    dragStartY = pt.y;
+    dragging = true;
+    cropBox.style.left = pt.x + 'px';
+    cropBox.style.top = pt.y + 'px';
+    cropBox.style.width = '0px';
+    cropBox.style.height = '0px';
+    cropBox.style.display = 'block';
+  }
+
+  function onCropMove(e) {
+    if (!cropping || !dragging) return;
+    e.preventDefault();
+    const pt = getPoint(e);
+    const x = Math.min(dragStartX, pt.x);
+    const y = Math.min(dragStartY, pt.y);
+    const w = Math.abs(pt.x - dragStartX);
+    const h = Math.abs(pt.y - dragStartY);
+    cropBox.style.left = x + 'px';
+    cropBox.style.top = y + 'px';
+    cropBox.style.width = w + 'px';
+    cropBox.style.height = h + 'px';
+  }
+
+  async function onCropUp(e) {
+    if (!cropping || !dragging) return;
+    e.preventDefault();
+    dragging = false;
+    const pt = getPoint(e);
+    const rect = {
+      left: Math.min(dragStartX, pt.x),
+      top: Math.min(dragStartY, pt.y),
+      width: Math.abs(pt.x - dragStartX),
+      height: Math.abs(pt.y - dragStartY)
+    };
+
+    if (rect.width < 16 || rect.height < 16) {
+      exitCropMode(false);
+      return;
+    }
+
+    // Hide overlay BEFORE capturing pixels!
+    cropOverlay.classList.remove('active');
+    cropBox.style.display = 'none';
+    cropping = false;
+
+    const customQ = txtInput.value.trim();
+    const promptText = customQ || 'اشرحلي الجزء المقصوص ده من الصورة ببساطة وبالعربي خطوة بخطوة (ولو فيه معادلة أو رسمة أو جدول فسّره بالتفصيل).';
+
+    openDrawer();
+    statusEl.textContent = 'Capturing crop... 📸';
+
+    try {
+      const h2c = await loadHtml2Canvas();
+      const canvas = await h2c(document.body, {
+        x: rect.left + window.scrollX,
+        y: rect.top + window.scrollY,
+        width: rect.width,
+        height: rect.height,
+        windowWidth: document.documentElement.scrollWidth,
+        windowHeight: document.documentElement.scrollHeight,
+        scale: Math.min(window.devicePixelRatio || 1, 1.5),
+        useCORS: true,
+        logging: false,
+        ignoreElements: (el) => el.id === 'mv-ai-drawer' || el.id === 'mv-ai-fab' || el.id === 'mv-ai-crop-fab' || el.id === 'mv-ai-crop-overlay' || el.id === 'mv-ai-sel-pill'
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      const base64 = dataUrl.split(',')[1];
+      txtInput.value = '';
+      sendMessage(promptText, base64, dataUrl);
+    } catch (err) {
+      // Offline fallback: gather text of elements intersecting the crop rect
+      const hitTexts = [];
+      document.querySelectorAll('main p, main li, main td, main th, main h1, main h2, main h3, main .formula, main pre').forEach(el => {
+        const r = el.getBoundingClientRect();
+        const overlap = !(r.right < rect.left || r.left > rect.left + rect.width || r.bottom < rect.top || r.top > rect.top + rect.height);
+        if (overlap) {
+          const t = (el.innerText || '').trim();
+          if (t) hitTexts.push(t);
+        }
+      });
+      const fallbackText = hitTexts.join('\n').slice(0, 1500);
+      if (fallbackText) {
+        txtInput.value = '';
+        sendMessage(`اشرحلي الجزء ده ببساطة وبالعربي:\n"${fallbackText}"`);
+      } else {
+        addMsg('err', 'تعذر التقاط الصورة: ' + err.message + ' — تقدر تاخد Screenshot بـ Win+Shift+S وتعمله Ctrl+V هنا!');
+        statusEl.textContent = 'Crop error';
+      }
+    }
+  }
+
+  cropOverlay.addEventListener('mousedown', onCropDown);
+  cropOverlay.addEventListener('mousemove', onCropMove);
+  cropOverlay.addEventListener('mouseup', onCropUp);
+  cropOverlay.addEventListener('touchstart', onCropDown, { passive: false });
+  cropOverlay.addEventListener('touchmove', onCropMove, { passive: false });
+  cropOverlay.addEventListener('touchend', onCropUp, { passive: false });
+
+  // Bonus: Ctrl+V paste any screenshot directly into the chat input!
+  txtInput.addEventListener('paste', (e) => {
+    const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const base64 = dataUrl.split(',')[1];
+          const q = txtInput.value.trim() || 'اشرحلي الصورة دي ببساطة وبالعربي خطوة بخطوة.';
+          txtInput.value = '';
+          sendMessage(q, base64, dataUrl);
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+    }
+  });
 
   document.getElementById('mv-ai-save-key').onclick = () => {
     const k = keyInput.value.trim();
@@ -304,17 +510,23 @@ function initQuiz(containerId, questions) {
     }
   };
 
-  async function callGemini(apiKey, model, userText) {
+  async function callGemini(apiKey, model, userText, imageBase64) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const systemPrompt =
       `You are a clear, patient Machine Vision (CSE480 / CSE480s) exam tutor. ` +
       `Reply in the same language the student uses (Egyptian Arabic or English). ` +
-      `Be concise, step-by-step, and exam-focused. Use the current page context below.\n\n` +
+      `Be concise, step-by-step, and exam-focused. If the student sends a cropped screenshot from the lecture/exam page, analyze every equation, diagram, label, or number visible in the image carefully.\n\n` +
       `PAGE: ${getPageTitle()}\nCONTENT:\n${getPageContext()}`;
+
+    const userParts = [];
+    if (imageBase64) {
+      userParts.push({ inlineData: { mimeType: 'image/png', data: imageBase64 } });
+    }
+    userParts.push({ text: userText });
 
     const contents = [
       ...history.slice(-8),
-      { role: 'user', parts: [{ text: userText }] }
+      { role: 'user', parts: userParts }
     ];
 
     const res = await fetch(url, {
@@ -323,7 +535,7 @@ function initQuiz(containerId, questions) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 1400 }
+        generationConfig: { temperature: 0.4, maxOutputTokens: 1600 }
       })
     });
     const data = await res.json();
@@ -336,21 +548,21 @@ function initQuiz(containerId, questions) {
     return reply;
   }
 
-  async function sendMessage() {
-    const text = txtInput.value.trim();
-    if (!text) return;
+  async function sendMessage(overrideText, imageBase64, imgDataUrl) {
+    const text = (typeof overrideText === 'string' ? overrideText : txtInput.value).trim();
+    if (!text && !imageBase64) return;
     const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();
     if (!apiKey) {
       settingsBox.classList.add('open');
-      addMsg('err', 'حط الـ Gemini API Key بتاعك في ⚙️ الأول (مجاني من Google AI Studio)، أو اضغط "📋 Copy for ChatGPT / Gemini" تحت.');
+      addMsg('err', 'حط الـ Gemini API Key بتاعك في ⚙️ الأول (مجاني من Google AI Studio) عشان تقدر تبعت صور أو أسئلة، أو اضغط "📋 Copy for ChatGPT / Gemini" تحت.');
       return;
     }
 
-    txtInput.value = '';
-    addMsg('user', text, false);
-    const thinking = addMsg('bot', 'جاري التفكير... ⏳', false);
+    if (typeof overrideText !== 'string') txtInput.value = '';
+    addMsg('user', text, false, imgDataUrl || null);
+    const thinking = addMsg('bot', imageBase64 ? 'جاري تحليل الصورة المقصوصة... 🔍⏳' : 'جاري التفكير... ⏳', false);
     sendBtn.disabled = true;
-    statusEl.textContent = 'Thinking...';
+    statusEl.textContent = imageBase64 ? 'Analyzing cropped image...' : 'Thinking...';
 
     const preferred = localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL;
     const fallbacks = [preferred, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter((v, i, a) => a.indexOf(v) === i);
@@ -358,7 +570,7 @@ function initQuiz(containerId, questions) {
     let reply = null, lastErr = null;
     for (const m of fallbacks) {
       try {
-        reply = await callGemini(apiKey, m, text);
+        reply = await callGemini(apiKey, m, text, imageBase64 || null);
         statusEl.textContent = `Answered by ${m} ✓`;
         break;
       } catch (e) {
@@ -369,10 +581,10 @@ function initQuiz(containerId, questions) {
 
     if (reply) {
       thinking.innerHTML = renderMd(reply);
-      history.push({ role: 'user', parts: [{ text }] });
+      history.push({ role: 'user', parts: [{ text: imageBase64 ? `[Cropped Screenshot] ${text}` : text }] });
       history.push({ role: 'model', parts: [{ text: reply }] });
     } else {
-      thinking.className = 'ai-msg err';
+      thinking.parentElement.className = 'ai-msg err';
       thinking.textContent = 'Error: ' + (lastErr ? lastErr.message : 'Request failed');
       statusEl.textContent = 'Error — check API key';
     }
@@ -380,7 +592,7 @@ function initQuiz(containerId, questions) {
     msgsBox.scrollTop = msgsBox.scrollHeight;
   }
 
-  sendBtn.onclick = sendMessage;
+  sendBtn.onclick = () => sendMessage();
   txtInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
