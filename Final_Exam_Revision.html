@@ -54,6 +54,7 @@
       <a href="#labs">Interactive Exam Labs</a>
       <a href="#flashcards">Formula Flashcards (12)</a>
       <a href="#mock">20-Question Mock Exam</a>
+          <a href="#exam-priority">🎯 8-Exam Priority Matrix</a>
     </aside>
 
     <main>
@@ -64,7 +65,122 @@
       </div>
 
       <!-- OFFICIAL SCOPE -->
-      <section class="card" id="scope">
+      <!-- EXAM_PRIORITY_START -->
+
+      <section class="card exam-bank" id="exam-priority">
+        <h2>🎯 8-Exam Study Priority Matrix (Summer 2023 &ndash; Spring 2026)</h2>
+        <p>Every CSE480 / CSE480s final exam is <strong>40 marks &middot; 5 questions (8 marks each)</strong>. Across all <strong>8 past finals</strong> (especially the latest two: <strong>Fall 2025</strong> &amp; <strong>Spring 2026</strong>), the same 5 core pillars appear in virtually every single paper:</p>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Topic / Question Type</th>
+              <th>Freq (of 8)</th>
+              <th>2025&ndash;2026 Trend</th>
+              <th>Study Here</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>CNN Parameter Counting &amp; Architecture</strong> (VGG-16/19, AlexNet, ZF-Net, Custom CNN + 4096-D feature + Transfer Learning)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td>ALWAYS Q5 or Q1 (8&ndash;10 marks). Know <code>(F&middot;F&middot;D1+1)&middot;K</code> &amp; <code>(Nin+1)&middot;Nout</code> cold!</td>
+              <td><a href="Video_02_CNN_AlexNet.html#past-exams">Vid 2 &rarr;</a> &middot; <a href="Video_03_Segmentation_Detection.html#past-exams">Vid 3 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>SIFT 128-D + 4 Invariances + Stitching / Homography + RANSAC</strong> (<code>A&middot;h=b</code>, Lowe ratio <code>d1/d2&lt;0.8</code>, Visual Words)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td>ALWAYS Q2 (8 marks). Spring 2026 &amp; Fall 2025 both tested Stitching + SIFT + Outliers!</td>
+              <td><a href="Lecture_09_Interactive.html#past-exams">Lec 9 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>Hough Transform</strong> (Line voting matrix <code>&theta;&isin;{0&deg;,45&deg;,90&deg;,135&deg;}</code>, Circle pseudocode/memory, 2D/3D/5D complexity)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td><strong>HOT 2025&ndash;26 TREND:</strong> Numerical voting grid in 3 of last 4 exams (Q1 in Fall 25 &amp; Spr 26)!</td>
+              <td><a href="Lecture_09_Interactive.html#past-exams">Lec 9 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-1">TIER 1 &bull; MUST</span></td>
+              <td><strong>Clustering (Numerical EM + Mean Shift) &amp; Bayes / Confusion Matrix</strong> (plus KNN, MCSVM hinge loss, Softmax)</td>
+              <td class="hl-cell">8 / 8 (100%)</td>
+              <td><strong>HOT 2025&ndash;26 TREND:</strong> Numerical EM + Mean Shift in Q3 of BOTH Fall 25 &amp; Spr 26!</td>
+              <td><a href="Lecture_10_Interactive.html#past-exams">Lec 10 &rarr;</a> &middot; <a href="Lecture_11_Interactive.html#past-exams">Lec 11 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-2">TIER 2 &bull; HIGH</span></td>
+              <td><strong>Eigenfaces (PCA &amp; Turk-Pentland Trick)</strong> (Exact matrix sizes <code>N&sup2;&times;N&sup2;</code> vs <code>M&times;M</code>, <code>M&minus;1</code> non-zero, 95% energy <code>k</code>)</td>
+              <td><strong>5 / 8 (63%)</strong></td>
+              <td>Q4a in BOTH Fall 2025 &amp; Spring 2026!</td>
+              <td><a href="Lecture_11_Interactive.html#past-exams">Lec 11 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-2">TIER 2 &bull; HIGH</span></td>
+              <td><strong>HOG + SVM (Primal &amp; Dual) + Viola-Jones + IoU / mAP</strong></td>
+              <td><strong>3 / 8 (38%)</strong></td>
+              <td>Q4b in BOTH Fall 2025 &amp; Spring 2026!</td>
+              <td><a href="Lecture_12_Interactive.html#past-exams">Lec 12 &rarr;</a></td>
+            </tr>
+            <tr>
+              <td><span class="tier-pill tier-3">TIER 3 &bull; MED</span></td>
+              <td><strong>Foundations &amp; Debugging</strong> (Harris, LoG/DoG 3 apps, Canny NMS/Hysteresis, NN debugging, 5 Vision Tasks, 4 ML Types)</td>
+              <td><strong>2&ndash;3 / 8</strong></td>
+              <td>Easy 2&ndash;4 mark sub-questions; quick to memorize.</td>
+              <td><a href="#pre-lec9-exams">Below &darr;</a> &middot; <a href="Video_01_Neural_Networks.html#past-exams">Vid 1 &rarr;</a></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout exam">
+          <strong>🔥 Exact 2025&ndash;2026 Final Exam Blueprint (40 Marks = 5 &times; 8 Marks):</strong>
+          <b>Q1:</b> Numerical Hough Line Voting Matrix &nbsp;|&nbsp;
+          <b>Q2:</b> Image Stitching (<code>A&middot;h=b</code>) + SIFT 128-D &amp; 4 Invariances + RANSAC &nbsp;|&nbsp;
+          <b>Q3:</b> Numerical EM Algorithm + Mean Shift (or Bayes + Confusion Matrix) &nbsp;|&nbsp;
+          <b>Q4:</b> Eigenfaces (Turk-Pentland sizes) + HOG/SVM (Primal &amp; Dual) / Viola-Jones / IoU-mAP &nbsp;|&nbsp;
+          <b>Q5:</b> CNN Parameter Table (VGG-16 / AlexNet / VGG-19 / Custom CNN) + 4096-D Feature / Transfer Learning.
+        </div>
+
+        <h3 id="pre-lec9-exams">Foundational Past Exam Questions (Canny, Harris, LoG/DoG)</h3>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Fall 2024 Q2b</span> Canny Non-Maximum Suppression (NMS) &amp; Hysteresis Thresholding</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Explain in detail the effect of non-maximum suppression and hysteresis thresholding in Canny edge detection.</div>
+            <ul>
+              <li><strong>Non-Maximum Suppression (Thinning):</strong> After Gaussian smoothing, an edge forms a thick ridge in gradient magnitude <code>M</code>. At pixel <code>q</code>, step forward and backward along gradient direction <code>&theta;</code> to interpolated points <code>p</code> and <code>r</code> (<code>M_p = a&middot;x + b&middot;(1&minus;x)</code>). Keep <code>M_q</code> only if <code>M_q &gt; M_p</code> and <code>M_q &gt; M_r</code>, else set to 0. <em>Effect:</em> 1-pixel-wide edges at the true center (single response &amp; good localization).</li>
+              <li><strong>Hysteresis Thresholding (Linking):</strong> Two thresholds (typically <code>T_high &approx; 2 to 3 &times; T_low</code>). <code>M &ge; T_high</code> = strong edge; <code>T_low &le; M &lt; T_high</code> = weak edge; <code>M &lt; T_low</code> = discarded. Start from strong pixels and keep 8-connected weak pixels. <em>Effect:</em> Prevents broken contours (unlike a single high threshold) while rejecting isolated noise (unlike a single low threshold).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Fall 2024 Q1b</span><span class="exam-badge">Summer 2023 Q3b</span> 3 Applications of LoG / DoG + Real-Life Example</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">List three applications that benefit from LoG/DoG and give at least one real-life application.</div>
+            <ol>
+              <li><strong>Edge detection:</strong> Zero-crossings of <code>LoG * I</code> give closed, thin contours (e.g., PCB inspection).</li>
+              <li><strong>Keypoint / Blob detection:</strong> Local extrema of <code>&sigma;&sup2;|LoG|</code> or DoG across space &amp; scale (26 neighbors; blob radius <code>r &approx; &radic;2&middot;&sigma;</code>).</li>
+              <li><strong>Image sharpening / enhancement:</strong> Subtracting the Laplacian (<code>g = f &minus; &nabla;&sup2;(G*f)</code>) strengthens fine details.</li>
+            </ol>
+            <div class="final-ans">Real-life examples: Smartphone panorama mode (DoG keypoints in SIFT to align overlapping photos) or counting cells in microscope medical images.</div>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Spring 2024 Q3a</span><span class="exam-badge">Spring 2025 Q3b</span> Harris Corner Detector &amp; 4 Detectors Comparison</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Explain Harris corner detection (steps &amp; eigenvalues) and compare Harris, LoG, DoH, and DoG.</div>
+            <p><strong>Harris Steps:</strong> (1) Compute gradients <code>I_x, I_y</code>; (2) Compute <code>I_x&sup2;, I_y&sup2;, I_x I_y</code> and Gaussian-smooth to form 2&times;2 structure tensor <code>M</code>; (3) Corner response <code>R = det(M) &minus; k&middot;(trace M)&sup2; = &lambda;_1&lambda;_2 &minus; k(&lambda;_1+&lambda;_2)&sup2;</code> (<code>k = 0.04&ndash;0.06</code>); (4) Threshold <code>R &gt; T</code> (<code>R &gg; 0</code> corner, <code>R &lt; 0</code> edge, <code>|R|</code> small flat); (5) Non-maximum suppression (3&times;3 or 5&times;5).</p>
+            <p><strong>4-Detector Comparison:</strong> <b>Harris</b> (corners, rotation/translation invariant, NOT scale invariant); <b>LoG</b> (scale-invariant blobs, slower); <b>DoH</b> (determinant of Hessian, faster than LoG, scale-invariant); <b>DoG</b> (fast approximation of LoG used in SIFT).</p>
+          </div>
+        </details>
+      </section>
+
+<!-- EXAM_PRIORITY_END -->
+<section class="card" id="scope">
         <h2>Official Final Exam Scope (From Lecture 12)</h2>
         <div class="callout exam">
           <strong>Professor's Exact Words in Lecture 12:</strong>
