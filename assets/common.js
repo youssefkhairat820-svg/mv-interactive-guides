@@ -46,7 +46,8 @@ function initQuiz(containerId, questions) {
 
   const KEY_STORAGE = 'mv-gemini-api-key';
   const MODEL_STORAGE = 'mv-gemini-model';
-  const DEFAULT_MODEL = 'gemini-2.5-flash';
+  const FAST_STORAGE = 'mv-gemini-fast';
+  const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
   let history = [];
   let lastSelection = '';
 
@@ -58,9 +59,9 @@ function initQuiz(containerId, questions) {
   function getPageContext() {
     const main = document.querySelector('main') || document.body;
     const clone = main.cloneNode(true);
-    clone.querySelectorAll('script, style, canvas, .ai-drawer, .ai-fab').forEach(n => n.remove());
+    clone.querySelectorAll('script, style, canvas, .ai-drawer, .ai-fab, .ai-crop-fab, .ai-crop-overlay').forEach(n => n.remove());
     const text = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
-    return text.slice(0, 14000);
+    return text.slice(0, 5500);
   }
 
   function escapeHtml(s) {
@@ -123,18 +124,29 @@ function initQuiz(containerId, questions) {
     <div class="ai-settings" id="mv-ai-settings">
       <label for="mv-ai-key-input">🔑 Your Personal Gemini API Key (Free)</label>
       <input type="password" id="mv-ai-key-input" placeholder="AIzaSy..." autocomplete="off" />
-      <label for="mv-ai-model-select">⚡ Model</label>
+      <label for="mv-ai-model-select" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>⚡ Model</span>
+        <button class="ai-link-btn" id="mv-ai-fetch-models" type="button" title="Fetch all models available for your API key">🔄 Load All My Models</button>
+      </label>
       <select id="mv-ai-model-select">
-        <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended · Fast & Smart)</option>
-        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Ultra Fast · High Free Quota)</option>
-        <option value="gemini-3.6-flash">gemini-3.6-flash (Latest Flash)</option>
+        <option value="gemini-2.5-flash-lite">⚡ gemini-2.5-flash-lite (Fastest API · Free)</option>
+        <option value="gemini-3.5-flash-lite">⚡ gemini-3.5-flash-lite (Latest Fast Lite · Free)</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash (Balanced · Instant Mode)</option>
+        <option value="gemini-3.6-flash">gemini-3.6-flash (Smartest Flash)</option>
+        <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite (Legacy Ultra-Fast)</option>
+        <option value="chrome-nano">🧠 Chrome Gemini Nano (Local · No API Key)</option>
       </select>
+      <input type="text" id="mv-ai-custom-model" placeholder="Or type ANY custom model ID (e.g. gemma-3-27b-it)..." autocomplete="off" />
+      <label style="display:flex;align-items:center;gap:0.45rem;font-weight:600;margin-bottom:0.55rem;cursor:pointer;">
+        <input type="checkbox" id="mv-ai-fast-mode" style="width:auto;margin:0;" checked />
+        <span>⚡ Instant Streaming (Disable slow thinking delay)</span>
+      </label>
       <div class="ai-settings-row">
-        <button class="btn" id="mv-ai-save-key" style="padding:0.4rem 0.85rem;font-size:0.8rem;">Save Key</button>
-        <button class="btn secondary" id="mv-ai-del-key" style="padding:0.4rem 0.75rem;font-size:0.8rem;">Remove</button>
+        <button class="btn" id="mv-ai-save-key" style="padding:0.4rem 0.85rem;font-size:0.8rem;">Save</button>
+        <button class="btn secondary" id="mv-ai-del-key" style="padding:0.4rem 0.75rem;font-size:0.8rem;">Remove Key</button>
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:0.78rem;font-weight:700;color:var(--primary);margin-left:auto;">Get Free Key &rarr;</a>
       </div>
-      <p class="ai-privacy" dir="auto">🔒 <strong>خصوصية 100%:</strong> الـ API Key بيتحفظ على متصفحك إنت بس (<code>localStorage</code>) — مش بيترفع على GitHub ومحدش تاني يقدر يستخدمه أو يسحب من الـ tokens بتاعتك.</p>
+      <p class="ai-privacy" dir="auto">🔒 <strong>خصوصية 100%:</strong> الـ API Key بيتحفظ على متصفحك إنت بس (<code>localStorage</code>) — وموديل <strong>Flash-Lite + Instant Streaming</strong> بيرد في أقل من ثانية!</p>
     </div>
 
     <div class="ai-chips">
@@ -405,14 +417,75 @@ function initQuiz(containerId, questions) {
     }
   });
 
+  const customModelInput = document.getElementById('mv-ai-custom-model');
+  const fastModeCheck = document.getElementById('mv-ai-fast-mode');
+  const fetchModelsBtn = document.getElementById('mv-ai-fetch-models');
+
+  function getSavedModel() {
+    return (localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL).trim();
+  }
+  function isFastMode() {
+    return localStorage.getItem(FAST_STORAGE) !== '0';
+  }
+  function syncModelControls() {
+    const saved = getSavedModel();
+    const hasOpt = Array.from(modelSelect.options).some(o => o.value === saved);
+    if (hasOpt) {
+      modelSelect.value = saved;
+      customModelInput.value = '';
+    } else {
+      customModelInput.value = saved;
+    }
+    fastModeCheck.checked = isFastMode();
+  }
+  syncModelControls();
+
+  fetchModelsBtn.onclick = async () => {
+    const k = (keyInput.value || localStorage.getItem(KEY_STORAGE) || '').trim();
+    if (!k) {
+      statusEl.textContent = 'Enter API key first to load models';
+      return;
+    }
+    fetchModelsBtn.textContent = '⏳ Loading...';
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(k)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      const list = (data.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => m.name.replace(/^models\//, ''))
+        .filter(id => /gemini|gemma/i.test(id));
+      if (!list.length) throw new Error('No compatible models found');
+      const cur = getSavedModel();
+      modelSelect.innerHTML = '';
+      list.forEach(id => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = (/lite/i.test(id) ? '⚡ ' : '') + id;
+        modelSelect.appendChild(opt);
+      });
+      const nanoOpt = document.createElement('option');
+      nanoOpt.value = 'chrome-nano';
+      nanoOpt.textContent = '🧠 Chrome Gemini Nano (Local · No API Key)';
+      modelSelect.appendChild(nanoOpt);
+      if (list.includes(cur)) modelSelect.value = cur;
+      statusEl.textContent = `Loaded ${list.length} models ✓`;
+    } catch (e) {
+      statusEl.textContent = 'Model list error: ' + e.message;
+    }
+    fetchModelsBtn.textContent = '🔄 Load All My Models';
+  };
+
   document.getElementById('mv-ai-save-key').onclick = () => {
     const k = keyInput.value.trim();
-    const m = modelSelect.value;
+    const customM = customModelInput.value.trim();
+    const m = customM || modelSelect.value;
     if (k) localStorage.setItem(KEY_STORAGE, k);
     else localStorage.removeItem(KEY_STORAGE);
     localStorage.setItem(MODEL_STORAGE, m);
+    localStorage.setItem(FAST_STORAGE, fastModeCheck.checked ? '1' : '0');
     settingsBox.classList.remove('open');
-    statusEl.textContent = k ? 'Key saved locally ✓' : 'Key cleared';
+    statusEl.textContent = `Saved (${m}) ✓`;
     welcome();
   };
 
@@ -510,12 +583,39 @@ function initQuiz(containerId, questions) {
     }
   };
 
-  async function callGemini(apiKey, model, userText, imageBase64) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  async function callChromeNano(userText, onChunk) {
+    const api = (typeof window.LanguageModel !== 'undefined' && window.LanguageModel)
+      || (window.ai && window.ai.languageModel);
+    if (!api) {
+      throw new Error('Gemini Nano غير مفعّل في المتصفح ده. شغّله من chrome://flags (#prompt-api-for-gemini-nano و #optimization-guide-on-device-model) أو اختار ⚡ gemini-2.5-flash-lite للرد السريع في أقل من ثانية!');
+    }
+    const sys = `You are a concise Machine Vision (CSE480s) tutor. Reply in the student's language (Arabic or English). Page: ${getPageTitle()}\nNotes: ${getPageContext().slice(0, 2200)}`;
+    const session = await api.create({ systemPrompt: sys });
+    try {
+      if (typeof session.promptStreaming === 'function') {
+        let full = '';
+        const stream = session.promptStreaming(userText);
+        for await (const chunk of stream) {
+          full = chunk.length > full.length && chunk.startsWith(full) ? chunk : (full + chunk);
+          onChunk(full);
+        }
+        return full;
+      } else {
+        const res = await session.prompt(userText);
+        onChunk(res);
+        return res;
+      }
+    } finally {
+      if (session.destroy) session.destroy();
+    }
+  }
+
+  async function callGeminiStream(apiKey, model, userText, imageBase64, fastMode, onChunk, skipThinkingCfg) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
     const systemPrompt =
-      `You are a clear, patient Machine Vision (CSE480 / CSE480s) exam tutor. ` +
+      `You are a fast, clear Machine Vision (CSE480 / CSE480s) exam tutor. ` +
       `Reply in the same language the student uses (Egyptian Arabic or English). ` +
-      `Be concise, step-by-step, and exam-focused. If the student sends a cropped screenshot from the lecture/exam page, analyze every equation, diagram, label, or number visible in the image carefully.\n\n` +
+      `Be direct, concise, and step-by-step. If a cropped image is provided, explain every equation/diagram in it.\n\n` +
       `PAGE: ${getPageTitle()}\nCONTENT:\n${getPageContext()}`;
 
     const userParts = [];
@@ -525,9 +625,18 @@ function initQuiz(containerId, questions) {
     userParts.push({ text: userText });
 
     const contents = [
-      ...history.slice(-8),
+      ...history.slice(-6),
       { role: 'user', parts: userParts }
     ];
+
+    const genCfg = { temperature: 0.4, maxOutputTokens: 1400 };
+    if (fastMode && !skipThinkingCfg) {
+      if (/gemini-2\.5/i.test(model)) {
+        genCfg.thinkingConfig = { thinkingBudget: 0 };
+      } else if (/gemini-3/i.test(model)) {
+        genCfg.thinkingConfig = { thinkingLevel: 'minimal' };
+      }
+    }
 
     const res = await fetch(url, {
       method: 'POST',
@@ -535,47 +644,97 @@ function initQuiz(containerId, questions) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 1600 }
+        generationConfig: genCfg
       })
     });
-    const data = await res.json();
+
     if (!res.ok) {
-      const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+      let msg = `HTTP ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData?.error?.message) msg = errData.error.message;
+      } catch {}
+      // If model rejected thinkingConfig, retry once without it
+      if (!skipThinkingCfg && /thinking|budget|level/i.test(msg)) {
+        return callGeminiStream(apiKey, model, userText, imageBase64, false, onChunk, true);
+      }
       throw new Error(msg);
     }
-    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    if (!reply) throw new Error('Empty response from Gemini.');
-    return reply;
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buf = '', fullText = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const jsonStr = trimmed.slice(5).trim();
+        if (!jsonStr || jsonStr === '[DONE]') continue;
+        try {
+          const obj = JSON.parse(jsonStr);
+          const parts = obj?.candidates?.[0]?.content?.parts || [];
+          for (const p of parts) {
+            if (p.text && !p.thought) {
+              fullText += p.text;
+              onChunk(fullText);
+            }
+          }
+        } catch {}
+      }
+    }
+    if (!fullText) throw new Error('Empty response from Gemini.');
+    return fullText;
   }
 
   async function sendMessage(overrideText, imageBase64, imgDataUrl) {
     const text = (typeof overrideText === 'string' ? overrideText : txtInput.value).trim();
     if (!text && !imageBase64) return;
+    const preferred = getSavedModel();
     const apiKey = (localStorage.getItem(KEY_STORAGE) || '').trim();
-    if (!apiKey) {
+
+    if (preferred !== 'chrome-nano' && !apiKey) {
       settingsBox.classList.add('open');
-      addMsg('err', 'حط الـ Gemini API Key بتاعك في ⚙️ الأول (مجاني من Google AI Studio) عشان تقدر تبعت صور أو أسئلة، أو اضغط "📋 Copy for ChatGPT / Gemini" تحت.');
+      addMsg('err', 'حط الـ Gemini API Key بتاعك في ⚙️ الأول (أو اختار Chrome Gemini Nano لو مفعّل عندك)، أو اضغط "📋 Copy for ChatGPT / Gemini" تحت.');
       return;
     }
 
     if (typeof overrideText !== 'string') txtInput.value = '';
     addMsg('user', text, false, imgDataUrl || null);
-    const thinking = addMsg('bot', imageBase64 ? 'جاري تحليل الصورة المقصوصة... 🔍⏳' : 'جاري التفكير... ⏳', false);
+    const thinking = addMsg('bot', imageBase64 ? '⚡ جاري قراءة الصورة...' : '⚡ جاري الرد...', false);
     sendBtn.disabled = true;
-    statusEl.textContent = imageBase64 ? 'Analyzing cropped image...' : 'Thinking...';
+    statusEl.textContent = imageBase64 ? 'Streaming image analysis...' : 'Streaming...';
 
-    const preferred = localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL;
-    const fallbacks = [preferred, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].filter((v, i, a) => a.indexOf(v) === i);
+    const onChunk = (partial) => {
+      thinking.innerHTML = renderMd(partial);
+      msgsBox.scrollTop = msgsBox.scrollHeight;
+    };
 
     let reply = null, lastErr = null;
-    for (const m of fallbacks) {
+    if (preferred === 'chrome-nano') {
       try {
-        reply = await callGemini(apiKey, m, text, imageBase64 || null);
-        statusEl.textContent = `Answered by ${m} ✓`;
-        break;
+        reply = await callChromeNano(text, onChunk);
+        statusEl.textContent = 'Answered locally by Gemini Nano ✓';
       } catch (e) {
         lastErr = e;
-        if (!/not found|404|not supported/i.test(e.message)) break;
+      }
+    } else {
+      const fastMode = isFastMode();
+      const fallbacks = [preferred, 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'].filter((v, i, a) => v && v !== 'chrome-nano' && a.indexOf(v) === i);
+      for (const m of fallbacks) {
+        try {
+          reply = await callGeminiStream(apiKey, m, text, imageBase64 || null, fastMode, onChunk, false);
+          statusEl.textContent = `⚡ ${m} ✓`;
+          break;
+        } catch (e) {
+          lastErr = e;
+          if (!/not found|404|not supported|deprecated/i.test(e.message)) break;
+        }
       }
     }
 
@@ -586,7 +745,7 @@ function initQuiz(containerId, questions) {
     } else {
       thinking.parentElement.className = 'ai-msg err';
       thinking.textContent = 'Error: ' + (lastErr ? lastErr.message : 'Request failed');
-      statusEl.textContent = 'Error — check API key';
+      statusEl.textContent = 'Error — check settings';
     }
     sendBtn.disabled = false;
     msgsBox.scrollTop = msgsBox.scrollHeight;
