@@ -34,6 +34,7 @@
       <a href="#eval">4. Confusion Matrix</a>
       <a href="#lab-cm">Lab 3: Metrics Calculator</a>
       <a href="#quiz">5. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams (8/8)</a>
     </aside>
 
     <main>
@@ -162,7 +163,77 @@
         </div>
       </section>
 
-      <section class="card" id="quiz">
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions (8 / 8 Exams!)</h2>
+        <p><strong>Exam Weight:</strong> Clustering (Mean Shift / K-Means), Bayes Classification, Confusion Matrices, and Linear Classifiers (KNN / MCSVM / Softmax) appear in <strong>100% of past finals</strong>.</p>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2026 Q3</span><span class="exam-badge hot">Fall 2025 Q3</span> Numerical Mean Shift Clustering on Gray-Level Image</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Cluster a 1D/2D gray-level image using Mean Shift with given bandwidth (radius r) into 2 clusters. Show the shift iterations until convergence.</div>
+            <p><strong>Exact Step-by-Step Exam Procedure:</strong></p>
+            <ol>
+              <li>Start a window at each pixel intensity <code>x</code> (or seed center <code>m</code>) with radius <code>r</code>: neighborhood <code>N(m) = {x_i : |x_i &minus; m| &le; r}</code>.</li>
+              <li>Compute the new mean of all points inside the window: <code>m_new = (1 / |N(m)|) &sum; x_i</code>.</li>
+              <li>Shift <code>m &larr; m_new</code> and repeat until <code>|m_new &minus; m| = 0</code> (convergence to a local density mode).</li>
+              <li>Points that converge to the same mode belong to the same cluster!</li>
+            </ol>
+            <div class="final-ans">Key Exam Advantage vs. K-Means: Mean Shift does NOT require knowing K beforehand, finds arbitrary cluster shapes, and is deterministic — only the window radius r must be chosen.</div>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge hot">6 / 8 Exams!</span> Bayes Optimal Thresholding, P(e) &amp; Multi-Region Confusion Matrix</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Summer 2025 Q2, Spring 2025 Q2 &amp; Q4b, Fall 2024 Q1c &amp; Q4c, Fall 2023 Q1a, Summer 2023 Q2: Find optimal Bayes thresholds, probability of error P(e), and build a 3&times;3 or 5&times;5 confusion matrix.</div>
+            <ul>
+              <li><strong>Bayes Decision Rule:</strong> Choose class <code>&omega;_k</code> maximizing <code>P(&omega;_k) &middot; p(x | &omega;_k)</code>.</li>
+              <li><strong>3-Class Probability of Error (Fall 2024 Q1c):</strong> With ordered thresholds <code>T_1 &lt; T_2</code>:
+                <div class="formula">P(e) = 1 &minus; &sum;<sub>i=1..3</sub> P(&omega;<sub>i</sub>) &int;<sub>R<sub>i</sub></sub> p(x | &omega;<sub>i</sub>) dx</div>
+              </li>
+              <li><strong>Discrete Bayes Error (Summer 2023 Q2):</strong> Normalize each PDF so <code>&sum; p(x|&omega;_i) = 1</code> (e.g., <code>9a=1 &rArr; a=1/9</code>). At every <code>x</code>, pick the tallest <code>P(&omega;_i)p(x|&omega;_i)</code>; <strong>the sum of all losing bars across all x is P(e)</strong>!</li>
+              <li><strong>Multi-Region Confusion Matrix (3&times;3 or 5&times;5):</strong> Rows = True class, Columns = Predicted class. For class <code>k</code>:
+                <code>Precision_k = CM[k,k] / (col k sum)</code>, &nbsp;<code>Recall_k = CM[k,k] / (row k sum)</code>, &nbsp;<code>Accuracy = trace(CM) / N</code>.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Fall 2024 Q4</span><span class="exam-badge">Spring 2024 Q1</span><span class="exam-badge">Fall 2023 Q1b</span><span class="exam-badge">Summer 2023 Q4</span> NN, KNN, Multi-Class SVM &amp; Softmax Loss</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Classify query points with NN/KNN, or compute Multi-Class SVM Hinge Loss vs. Multinomial Logistic Regression (Softmax) Cross-Entropy Loss.</div>
+            <ul>
+              <li><strong>KNN (Spring 2024 Q1a):</strong> Compute Euclidean distance to all <code>N</code> samples, sort, take majority vote of <code>K</code> nearest (approximates <code>P(&omega;_c | q) &approx; K_c / K</code>). Break ties by smallest mean distance.</li>
+              <li><strong>Multi-Class SVM (Hinge Loss, margin 1):</strong> Linear score <code>s_k = W_k^T X</code> (homogeneous <code>X = [x, 1]^T</code>). Loss for sample <code>i</code>:
+                <div class="formula">L<sub>i</sub> = &sum;<sub>j &ne; y<sub>i</sub></sub> max(0, s<sub>j</sub> &minus; s<sub>y<sub>i</sub></sub> + 1)</div>
+                Zero only if the correct class score beats every wrong score by at least 1! Total cost adds <code>&lambda;&sum;||W_k||&sup2;</code>. (RGB color segmentation: 4 params/class = 3 weights + 1 bias = 12 total).
+              </li>
+              <li><strong>Multinomial Logistic Regression (Softmax, Summer 2023 Q4):</strong> <code>p_yi = e^(s_yi) / &sum; e^(s_j)</code>, loss <code>L_i = &minus;ln(p_yi)</code>. Shortcut when a wrong score is much larger: <code>L_i &approx; s_max &minus; s_yi</code>!</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Spring 2024 Q1c</span> Four Types of Machine Learning Problems</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Define in detail and give computer vision examples for the four types of machine learning problems.</div>
+            <table class="data-table">
+              <thead><tr><th>Type</th><th>Supervision</th><th>Output</th><th>Vision Examples</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Classification</strong></td><td>Supervised</td><td>Discrete class</td><td>Digit recognition, Pedestrian vs. non-pedestrian (SVM, CNN)</td></tr>
+                <tr><td><strong>Regression</strong></td><td>Supervised</td><td>Continuous value</td><td>Bounding-box coordinates, age from face, steering angle</td></tr>
+                <tr><td><strong>Clustering</strong></td><td>Unsupervised</td><td>Discrete group ID</td><td>Color segmentation (K-Means, Mean Shift), Visual Words</td></tr>
+                <tr><td><strong>Dim. Reduction</strong></td><td>Unsupervised</td><td>Smaller continuous vector</td><td>PCA / Eigenfaces, Autoencoders</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
         <h2>5. Quick Self-Check Quiz</h2>
         <div id="quiz10"></div>
       </section>
