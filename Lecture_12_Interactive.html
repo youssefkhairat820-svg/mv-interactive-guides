@@ -35,6 +35,7 @@
       <a href="#lab-vj">Lab 3: Cascade Scanner</a>
       <a href="#exam">5. Final Exam Scope</a>
       <a href="#quiz">6. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams (HOT)</a>
     </aside>
 
     <main>
@@ -169,7 +170,52 @@
         </div>
       </section>
 
-      <section class="card" id="quiz">
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions (HOT 2025&ndash;2026!)</h2>
+        <p><strong>Exam Weight:</strong> Q4b in <strong>BOTH Fall 2025 &amp; Spring 2026</strong> directly tested HOG + SVM (including Primal/Dual equations!), Viola-Jones vs. HOG, and IoU / Precision-Recall / mAP!</p>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2026 Q4b</span><span class="exam-badge hot">Fall 2025 Q4b</span> HOG + SVM (Primal &amp; Dual Formulations!)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Explain HOG feature extraction (64&times;128 window &rarr; 3,780-D), then formulate BOTH the Primal and Dual linear SVM optimization problems used for object detection.</div>
+            <p><strong>HOG Recap:</strong> 64&times;128 window &rarr; gradients <code>(m, &theta;)</code> &rarr; 8&times;8 cells (8&times;16 grid) &rarr; 9 unsigned orientation bins (0&deg;&ndash;180&deg;) &rarr; 2&times;2 overlapping blocks (7&times;15 = 105 blocks) L2-normalized &rarr; <code>105 &times; 4 &times; 9 = 3,780-D</code> vector.</p>
+            <p><strong>Linear SVM &mdash; Primal Form (Soft-Margin):</strong></p>
+            <div class="formula">
+              min<sub>w, b, &xi;</sub> &nbsp; &frac12; ||w||&sup2; + C &sum;<sub>i=1..N</sub> &xi;<sub>i</sub> &nbsp;&nbsp; subject to &nbsp; y<sub>i</sub>(w<sup>T</sup>x<sub>i</sub> + b) &ge; 1 &minus; &xi;<sub>i</sub>, &nbsp; &xi;<sub>i</sub> &ge; 0
+            </div>
+            <p><strong>Linear SVM &mdash; Dual Form (Lagrangian):</strong></p>
+            <div class="formula">
+              max<sub>&alpha;</sub> &nbsp; &sum;<sub>i=1..N</sub> &alpha;<sub>i</sub> &minus; &frac12; &sum;<sub>i,j</sub> &alpha;<sub>i</sub>&alpha;<sub>j</sub> y<sub>i</sub>y<sub>j</sub> (x<sub>i</sub><sup>T</sup>x<sub>j</sub>) &nbsp;&nbsp; s.t. &nbsp; 0 &le; &alpha;<sub>i</sub> &le; C, &nbsp; &sum; &alpha;<sub>i</sub> y<sub>i</sub> = 0
+            </div>
+            <div class="final-ans">Decision function: f(x) = sign(w<sup>T</sup>x + b) where w = &sum; &alpha;<sub>i</sub> y<sub>i</sub> x<sub>i</sub> (only support vectors with &alpha;<sub>i</sub> &gt; 0 contribute!).</div>
+          </div>
+        </details>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2026 Q4b</span><span class="exam-badge hot">Fall 2025 Q4b</span> Viola-Jones vs. HOG + IoU, Precision-Recall &amp; mAP</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Compare Viola-Jones and HOG+SVM detectors, and define IoU, Precision, Recall, AP, and mAP for evaluating object detectors.</div>
+            <table class="data-table">
+              <thead><tr><th>Aspect</th><th>Viola-Jones</th><th>HOG + SVM</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Features</strong></td><td>Haar-like rectangular intensity differences (Integral Image)</td><td>Local gradient orientation histograms (3,780-D)</td></tr>
+                <tr><td><strong>Classifier</strong></td><td>AdaBoost attentional cascade of weak stumps</td><td>Linear SVM (hard-negative mining)</td></tr>
+                <tr><td><strong>Best For</strong></td><td>Real-time frontal faces (ultra-fast rejection)</td><td>Pedestrians &amp; articulated rigid shapes (robust to lighting)</td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><strong>IoU (Intersection over Union):</strong> <code>IoU = Area(B_pred &cap; B_gt) / Area(B_pred &cup; B_gt)</code>. Detection is a <strong>TP</strong> if <code>IoU &ge; 0.5</code> (and right class), else <strong>FP</strong>; missed GT box = <strong>FN</strong>.</li>
+              <li><strong>Precision &amp; Recall:</strong> <code>Precision = TP / (TP + FP)</code>, &nbsp;<code>Recall = TP / (TP + FN)</code>.</li>
+              <li><strong>AP &amp; mAP:</strong> Sort detections by confidence to plot Precision-Recall curve; <strong>AP</strong> = area under PR curve for one class; <strong>mAP</strong> = mean of AP across all classes.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
         <h2>6. Quick Self-Check Quiz</h2>
         <div id="quiz12"></div>
       </section>
