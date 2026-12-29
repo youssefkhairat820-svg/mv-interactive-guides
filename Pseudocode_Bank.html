@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pseudocode Bank — All 12 Exam Algorithms Explained (CSE480s)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.25rem; }
+    .filter-btn {
+      background: var(--surface); color: var(--text); border: 1.5px solid var(--border);
+      border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .filter-btn.active, .filter-btn:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .algo-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+    .copy-btn {
+      background: var(--surface-alt); color: var(--primary); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .io-box {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.65rem;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.75rem 1rem; margin: 0.75rem 0; font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html">Machine Vision — Interactive Guides</a>
+    <nav class="topbar-nav">
+      <a class="nav-pill" href="index.html">Hub</a>
+      <a class="nav-pill" href="Final_Exam_Revision.html" style="border-color:var(--orange);color:var(--orange);background:var(--orange-soft);">Final Revision</a>
+      <a class="nav-pill" href="Lecture_09_Interactive.html">Lec 9</a>
+      <a class="nav-pill" href="Lecture_10_Interactive.html">Lec 10</a>
+      <a class="nav-pill" href="Lecture_11_Interactive.html">Lec 11</a>
+      <a class="nav-pill" href="Lecture_12_Interactive.html">Lec 12</a>
+      <a class="nav-pill" href="Video_01_Neural_Networks.html">Vid 1: NN</a>
+      <a class="nav-pill" href="Video_02_CNN_AlexNet.html">Vid 2: CNN</a>
+      <a class="nav-pill" href="Video_03_Segmentation_Detection.html">Vid 3: Seg/Det</a>
+      <a class="nav-pill active" href="Pseudocode_Bank.html">Pseudocode</a>
+      <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h4>12 Exam Algorithms</h4>
+      <a href="#a1">1. Hough Lines &amp; Perpendiculars</a>
+      <a href="#a2">2. Hough Top-K Circles</a>
+      <a href="#a3">3. Canny NMS &amp; Hysteresis</a>
+      <a href="#a4">4. Harris Corner Detector</a>
+      <a href="#a5">5. SIFT Matching + RANSAC</a>
+      <a href="#a6">6. SIFT Image Search Engine</a>
+      <a href="#a7">7. K-Means (3-Region Seg)</a>
+      <a href="#a8">8. Mean Shift Clustering</a>
+      <a href="#a9">9. EM Gaussian Mixture</a>
+      <a href="#a10">10. Eigenfaces (Turk-Pentland)</a>
+      <a href="#a11">11. KNN &amp; Multi-Class SVM</a>
+      <a href="#a12">12. CNN Forward Propagation</a>
+    </aside>
+
+    <main>
+      <div class="hero" style="background:linear-gradient(135deg,#0f766e 0%,#0284c7 55%,#4f46e5 100%);">
+        <span class="badge">COMPLETE EXAM ALGORITHM REFERENCE &middot; CSE480 / CSE480s</span>
+        <h1>All 12 Exam Pseudocodes &mdash; Explained Line-by-Line</h1>
+        <p>Every algorithm that has been asked (or can be asked) as a pseudocode question across Lectures 5&ndash;12, the 3 LMS Videos, and all 8 Past Finals (2023&ndash;2026) &mdash; complete with exact data structures, memory sizes, complexity, and exam traps.</p>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-btn active" onclick="filterAlgos('all', this)">All (12)</button>
+        <button class="filter-btn" onclick="filterAlgos('hough', this)">Hough &amp; Edges (4)</button>
+        <button class="filter-btn" onclick="filterAlgos('sift', this)">SIFT &amp; RANSAC (2)</button>
+        <button class="filter-btn" onclick="filterAlgos('cluster', this)">Clustering &amp; EM (3)</button>
+        <button class="filter-btn" onclick="filterAlgos('ml', this)">Eigenfaces &amp; ML (2)</button>
+        <button class="filter-btn" onclick="filterAlgos('cnn', this)">CNN Forward Prop (1)</button>
+      </div>
+
+      <!-- 1. HOUGH LINES & PERPENDICULAR LINES -->
+      <section class="card algo-card" id="a1" data-cat="hough">
+        <div class="algo-head">
+          <h2>1. Hough Transform &mdash; Line Detection &amp; Perpendicular Lines</h2>
+          <span class="exam-badge hot">Summer 2025 Q3a &middot; Spr 26 Q1 &middot; Fall 25 Q1</span>
+        </div>
+        <div class="io-box">
+          <div><strong>Input:</strong> Grayscale image <code>I</code> (<code>H&times;W</code>), threshold <code>T</code></div>
+          <div><strong>Output:</strong> Detected lines <code>(&rho;, &theta;)</code> + perpendicular pairs</div>
+          <div><strong>Memory:</strong> <code>ACC[2&middot;Dmax+1][180]</code> of <code>int16</code> where <code>Dmax = &lceil;&radic;(H&sup2;+W&sup2;)&rceil;</code></div>
+          <div><strong>Time:</strong> <code>O(n_edge &middot; N_&theta;)</code></div>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c1', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c1"><span class="kw">FUNCTION</span> <span class="fn">detectPerpendicularLines</span>(I, T)
+  E = Canny(gray(I))                           <span class="cm">// binary H x W edge map</span>
+  Dmax = ceil(sqrt(H^2 + W^2))                 <span class="cm">// max possible |rho|</span>
+  ACC = zeros(2 * Dmax + 1, 180)               <span class="cm">// int16 2D voting matrix</span>
+  <span class="cm">// Step 1: Voting in (rho, theta) parameter space</span>
+  <span class="kw">FOR</span> each pixel (x, y) where E(y, x) == 1:
+    <span class="kw">FOR</span> theta = 0 <span class="kw">TO</span> 179:                      <span class="cm">// in degrees (or {0,45,90,135} in hand exams)</span>
+      rho = round(x * cos(theta) + y * sin(theta))
+      ACC[rho + Dmax][theta] += 1              <span class="cm">// shift by +Dmax so index &gt;= 0</span>
+
+  <span class="cm">// Step 2: Find local maxima above threshold T</span>
+  lines = []
+  <span class="kw">FOR</span> each cell (r, t) in ACC:
+    <span class="kw">IF</span> ACC[r][t] &gt;= T <span class="kw">AND</span> ACC[r][t] is max in its 3x3 neighborhood:
+      lines.append((r - Dmax, t))
+
+  <span class="cm">// Step 3: Filter perpendicular pairs (|theta1 - theta2| == 90 deg)</span>
+  perpPairs = []
+  <span class="kw">FOR</span> i = 0 <span class="kw">TO</span> len(lines) - 1:
+    <span class="kw">FOR</span> j = i + 1 <span class="kw">TO</span> len(lines) - 1:
+      <span class="kw">IF</span> abs(abs(lines[i].theta - lines[j].theta) - 90) &lt;= tol:
+        perpPairs.append((lines[i], lines[j]))
+  <span class="kw">RETURN</span> lines, perpPairs</pre>
+        <div class="callout tip">
+          <strong>Why Each Step Matters:</strong>
+          (1) We use polar form <code>&rho; = x cos&theta; + y sin&theta;</code> because slope <code>m</code> goes to &infin; for vertical lines.
+          (2) Adding <code>+Dmax</code> maps negative <code>&rho;</code> into valid array indices <code>0 .. 2&middot;Dmax</code>.
+          (3) Two lines are perpendicular iff <code>|&theta;_1 &minus; &theta;_2| = 90&deg;</code> (allowing a small tolerance like <code>tol = 2&deg;</code>).
+        </div>
+      </section>
+
+      <!-- 2. HOUGH CIRCLES -->
+      <section class="card algo-card" id="a2" data-cat="hough">
+        <div class="algo-head">
+          <h2>2. Hough Transform &mdash; Top-K Circle Detection (3D Accumulator)</h2>
+          <span class="exam-badge hot">Fall 2024 Q2a &middot; Spr 2024 Q2b &middot; Sum 2023 Q3a</span>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Variable</th><th>Type &amp; Size</th><th>Purpose &amp; Memory</th></tr></thead>
+          <tbody>
+            <tr><td><code>E</code></td><td>binary, <code>H &times; W</code></td><td>Canny edge map (<code>H&middot;W</code> bits)</td></tr>
+            <tr><td><code>ACC</code></td><td><code>int16</code>, <code>H &times; W &times; N_r</code> (<code>N_r = R2&minus;R1+1</code>)</td><td>3D vote cube for <code>(a, b, r)</code> &mdash; <strong>Main Memory = 2 &middot; H &middot; W &middot; N_r bytes</strong></td></tr>
+            <tr><td><code>C, S</code></td><td><code>float</code>, <code>1 &times; 360</code></td><td>Precomputed LUTs for <code>cos&theta;</code> and <code>sin&theta;</code> (avoids trig inside loops)</td></tr>
+            <tr><td><code>out</code></td><td><code>int</code>, <code>K &times; 4</code></td><td>Top-K circles <code>(a, b, r, votes)</code></td></tr>
+          </tbody>
+        </table>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c2', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c2"><span class="kw">FUNCTION</span> <span class="fn">topCircles</span>(I, R1, R2, K)              <span class="cm">// e.g., K = 3 or K = 5</span>
+  E = Canny(gray(I)); [H, W] = size(E)
+  Nr = R2 - R1 + 1
+  ACC = zeros(H, W, Nr)                        <span class="cm">// int16, memory = 2*H*W*Nr bytes</span>
+  <span class="cm">// Step 1: Each edge pixel votes on a 3D cone in (a, b, r)</span>
+  <span class="kw">FOR</span> each pixel (x, y) where E(y, x) == 1:
+    <span class="kw">FOR</span> r = R1 <span class="kw">TO</span> R2:
+      <span class="kw">FOR</span> theta = 0 <span class="kw">TO</span> 359:
+        a = round(x - r * C[theta])
+        b = round(y - r * S[theta])
+        <span class="kw">IF</span> 1 &lt;= a &lt;= W <span class="kw">AND</span> 1 &lt;= b &lt;= H <span class="kw">THEN</span>
+          ACC[b, a, r - R1 + 1] += 1
+
+  <span class="cm">// Step 2: Normalize by radius r (larger circles have 2*pi*r more edge pixels!)</span>
+  <span class="kw">FOR</span> r = R1 <span class="kw">TO</span> R2:
+    ACC[:, :, r - R1 + 1] = ACC[:, :, r - R1 + 1] / r
+
+  <span class="cm">// Step 3: Extract top K distinct circles with 3D neighborhood suppression</span>
+  <span class="kw">FOR</span> n = 1 <span class="kw">TO</span> K:
+    (b, a, idx) = argmax(ACC)
+    out[n] = (a, b, idx + R1 - 1, ACC[b, a, idx])
+    ACC[b-d:b+d, a-d:a+d, idx-d:idx+d] = 0     <span class="cm">// suppress 3D neighborhood!</span>
+  <span class="kw">RETURN</span> out</pre>
+        <div class="callout exam">
+          <strong>Exam Traps (Always Graded!):</strong>
+          (1) Always write the <strong>exact memory</strong> <code>2&middot;H&middot;W&middot;(R2&minus;R1+1)</code> bytes (e.g., 480&times;640 with radii 10..60 &rArr; 31 MB).
+          (2) Always mention <strong>dividing by <code>r</code></strong> so large circles don't unfairly dominate small ones.
+          (3) Always mention <strong>clearing the 3D neighborhood</strong> after each peak (otherwise circle #2 is just a 1-pixel-shifted duplicate of circle #1!).
+          (4) Speedup: using edge gradient direction <code>&phi;</code> cuts 360 angles down to just <strong>2 votes per radius</strong> (<code>&phi;</code> and <code>&phi;+180&deg;</code>).
+        </div>
+      </section>
+
+      <!-- 3. CANNY EDGE DETECTOR -->
+      <section class="card algo-card" id="a3" data-cat="hough">
+        <div class="algo-head">
+          <h2>3. Canny Edge Detection (NMS + Hysteresis Linking)</h2>
+          <span class="exam-badge">Fall 2024 Q2b &middot; Lec 6</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c3', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c3"><span class="kw">FUNCTION</span> <span class="fn">cannyEdge</span>(I, sigma, T_low, T_high)
+  <span class="cm">// 1. Gaussian smoothing (remove noise)</span>
+  S = conv(I, GaussianKernel(sigma))
+  <span class="cm">// 2. Gradients (Sobel) -> magnitude M and orientation theta</span>
+  Gx = conv(S, SobelX); Gy = conv(S, SobelY)
+  M = sqrt(Gx^2 + Gy^2); theta = atan2(Gy, Gx)
+
+  <span class="cm">// 3. Non-Maximum Suppression (thin edges to 1 pixel)</span>
+  NMS = zeros(H, W)
+  <span class="kw">FOR</span> each interior pixel q = (x, y):
+    p = interpolate(M, x + cos(theta), y + sin(theta))   <span class="cm">// 1 step forward along gradient</span>
+    r = interpolate(M, x - cos(theta), y - sin(theta))   <span class="cm">// 1 step backward</span>
+    <span class="kw">IF</span> M[q] &gt;= p <span class="kw">AND</span> M[q] &gt;= r <span class="kw">THEN</span> NMS[q] = M[q]
+
+  <span class="cm">// 4. Double Thresholding + Hysteresis Linking (8-connected BFS/DFS)</span>
+  Strong = (NMS &gt;= T_high); Weak = (NMS &gt;= T_low <span class="kw">AND</span> NMS &lt; T_high)
+  Edges = Strong; Queue = all pixels in Strong
+  <span class="kw">WHILE</span> Queue not empty:
+    u = Queue.pop()
+    <span class="kw">FOR</span> each 8-neighbor v of u:
+      <span class="kw">IF</span> Weak[v] <span class="kw">AND</span> NOT Edges[v]:
+        Edges[v] = 1; Queue.push(v)
+  <span class="kw">RETURN</span> Edges</pre>
+        <div class="callout tip">
+          <strong>Key Intuition:</strong> NMS turns thick blurred ridges into sharp 1-pixel ridges; Hysteresis (typically <code>T_high &approx; 2&ndash;3 &times; T_low</code>) keeps weak pixels <em>only</em> if they form a chain touching a strong edge, preventing broken contours while eliminating isolated noise.
+        </div>
+      </section>
+
+      <!-- 4. HARRIS CORNER DETECTOR -->
+      <section class="card algo-card" id="a4" data-cat="hough">
+        <div class="algo-head">
+          <h2>4. Harris Corner Detector</h2>
+          <span class="exam-badge">Spring 2024 Q3a &middot; Spring 2025 Q3b</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c4', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c4"><span class="kw">FUNCTION</span> <span class="fn">harrisCorners</span>(I, k=0.04, T_ratio=0.01)
+  Ix = conv(I, SobelX); Iy = conv(I, SobelY)
+  <span class="cm">// Smooth products with Gaussian window w(x,y) to form 2x2 structure tensor M</span>
+  Sxx = conv(Ix * Ix, G); Syy = conv(Iy * Iy, G); Sxy = conv(Ix * Iy, G)
+
+  <span class="cm">// Compute corner response R = det(M) - k * (trace(M))^2</span>
+  <span class="kw">FOR</span> each pixel (x, y):
+    detM = Sxx[x,y] * Syy[x,y] - Sxy[x,y]^2
+    trM  = Sxx[x,y] + Syy[x,y]
+    R[x,y] = detM - k * (trM^2)                <span class="cm">// R &gt;&gt; 0 corner, R &lt; 0 edge, |R| small flat</span>
+
+  T = T_ratio * max(R)
+  corners = pixels (x, y) where R[x,y] &gt; T <span class="kw">AND</span> R[x,y] is max in 3x3 window
+  <span class="kw">RETURN</span> corners</pre>
+        <div class="callout tip">
+          <strong>Why we use <code>det(M) &minus; k(tr M)&sup2;</code>:</strong> It avoids expensive square roots to compute eigenvalues <code>&lambda;_1, &lambda;_2</code> explicitly! Remember: Harris is invariant to translation &amp; rotation, <strong>NOT</strong> scale.
+        </div>
+      </section>
+
+      <!-- 5. SIFT POINT CORRESPONDENCES + RANSAC -->
+      <section class="card algo-card" id="a5" data-cat="sift">
+        <div class="algo-head">
+          <h2>5. SIFT Point Correspondences + Lowe's Ratio Test + RANSAC Homography</h2>
+          <span class="exam-badge hot">Fall 24 Q3 &middot; Spr 24 Q3c &middot; Fall 23 Q3c &middot; Sum 23 Q3c</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c5', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c5"><span class="kw">FUNCTION</span> <span class="fn">matchAndRANSAC</span>(I1, I2, S_trials=100, eps=3.0)
+  (P, F) = SIFT(I1)                            <span class="cm">// P: n1 points, F: n1 x 128 descriptors</span>
+  (Q, G) = SIFT(I2)                            <span class="cm">// Q: n2 points, G: n2 x 128 descriptors</span>
+
+  <span class="cm">// Step 1: Nearest-Neighbor matching + Lowe's Ratio Test (d1 / d2 &lt; 0.8)</span>
+  M = []
+  <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> n1:
+    <span class="kw">FOR</span> j = 1 <span class="kw">TO</span> n2: d[j] = norm(F[i] - G[j])  <span class="cm">// Euclidean distance in 128-D</span>
+    (d1, j1), (d2, j2) = two smallest values in d
+    <span class="kw">IF</span> d1 / d2 &lt; 0.8 <span class="kw">THEN</span> M.append((P[i], Q[j1]))
+
+  <span class="cm">// Step 2: RANSAC to eliminate geometric outliers</span>
+  bestInliers = []
+  <span class="kw">FOR</span> iter = 1 <span class="kw">TO</span> S_trials:                    <span class="cm">// S = log(1-P) / log(1 - w^4)</span>
+    sample = random 4 non-collinear pairs from M
+    H = solveHomography(sample)                <span class="cm">// solve A_{8x8} * h = b</span>
+    inliers = [ (p, q) in M where norm(q - project(H, p)) &lt; eps ]
+    <span class="kw">IF</span> len(inliers) &gt; len(bestInliers) <span class="kw">THEN</span> bestInliers = inliers
+
+  <span class="cm">// Step 3: Re-estimate final H using ALL inliers via Least Squares</span>
+  H_final = leastSquaresHomography(bestInliers) <span class="cm">// h = (A^T A)^(-1) A^T b</span>
+  <span class="kw">RETURN</span> H_final, bestInliers</pre>
+        <div class="callout exam">
+          <strong>Key Exam Numbers:</strong> 4 pairs for Projective Homography (8 DOF), 3 pairs for Affine (6 DOF); Lowe's ratio threshold <code>0.8</code>; RANSAC trials formula <code>S = log(1&minus;P) / log(1&minus;w^k)</code> (e.g., <code>P=0.99, w=0.5, k=4 &rArr; S &approx; 72</code>).
+        </div>
+      </section>
+
+      <!-- 6. SIFT IMAGE SEARCH ENGINE -->
+      <section class="card algo-card" id="a6" data-cat="sift">
+        <div class="algo-head">
+          <h2>6. SIFT Image Search Engine (Bag of Visual Words)</h2>
+          <span class="exam-badge">Spring 2024 Q3b &middot; Summer 2025 Q3c</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c6', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c6"><span class="kw">FUNCTION</span> <span class="fn">buildIndexOffline</span>(DB_images, K_words)
+  allDesc = extract SIFT 128-D descriptors from all DB_images
+  vocab = KMeans(allDesc, K_words)             <span class="cm">// K cluster centers = Visual Words</span>
+  <span class="kw">FOR</span> each image i in DB_images:
+    h[i] = TFIDF_Histogram(quantize(SIFT(img[i]), vocab))
+    add image i to invertedIndex[word] for each non-zero word in h[i]
+  <span class="kw">RETURN</span> vocab, h, invertedIndex
+
+<span class="kw">FUNCTION</span> <span class="fn">queryImageOnline</span>(Q, vocab, h, invertedIndex)
+  hq = TFIDF_Histogram(quantize(SIFT(Q), vocab))
+  candidates = top 100 DB images by cosineSimilarity(hq, h[i]) via invertedIndex
+  <span class="kw">FOR</span> each image i in candidates:
+    M = ratioTestMatches(SIFT(Q), SIFT(DB[i]))
+    (H, inliers) = RANSAC_Homography(M)
+    score[i] = len(inliers)                    <span class="cm">// geometric verification!</span>
+  <span class="kw">RETURN</span> candidates with score &gt; 15 sorted descending</pre>
+        <div class="callout tip">
+          <strong>Why 2 Stages?</strong> Comparing SIFT descriptors directly against 1,000,000 database images is too slow &rarr; Inverted Index narrows to top 100 in milliseconds, then RANSAC removes false-positive texture matches that don't share consistent geometry.
+        </div>
+      </section>
+
+      <!-- 7. K-MEANS SEGMENTATION -->
+      <section class="card algo-card" id="a7" data-cat="cluster">
+        <div class="algo-head">
+          <h2>7. K-Means Unsupervised Segmentation (3 Regions)</h2>
+          <span class="exam-badge">Spring 2025 Q5b &middot; Lec 10</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c7', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c7"><span class="kw">FUNCTION</span> <span class="fn">kmeansSegment</span>(I, K=3, maxIter=100)
+  pixels = flatten(I)                          <span class="cm">// N feature vectors (gray or RGB)</span>
+  mu[1..K] = K randomly chosen distinct pixels
+  <span class="kw">REPEAT</span>:
+    old_mu = copy(mu)
+    <span class="cm">// Assignment step: assign each pixel to closest centroid</span>
+    <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> N:
+      label[i] = argmin_k norm(pixels[i] - mu[k])
+    <span class="cm">// Update step: recompute each centroid as mean of its assigned pixels</span>
+    <span class="kw">FOR</span> k = 1 <span class="kw">TO</span> K:
+      mu[k] = mean(pixels[i] where label[i] == k)
+  <span class="kw">UNTIL</span> max_k norm(mu[k] - old_mu[k]) &lt; 1e-4 <span class="kw">OR</span> iter == maxIter
+  <span class="kw">RETURN</span> reshape(label, H, W), mu</pre>
+      </section>
+
+      <!-- 8. MEAN SHIFT CLUSTERING -->
+      <section class="card algo-card" id="a8" data-cat="cluster">
+        <div class="algo-head">
+          <h2>8. Mean Shift Clustering (Mode Seeking)</h2>
+          <span class="exam-badge hot">Spring 2026 Q3 &middot; Fall 2025 Q3 &middot; Lec 10</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c8', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c8"><span class="kw">FUNCTION</span> <span class="fn">meanShift</span>(X[1..N], radius r, eps=1e-3)
+  modes = []
+  <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> N:                              <span class="cm">// start a window at every point</span>
+    m = X[i]
+    <span class="kw">REPEAT</span>:
+      neighbors = [ x in X where norm(x - m) &lt;= r ]
+      m_new = mean(neighbors)                  <span class="cm">// shift toward local density center</span>
+      shift = norm(m_new - m)
+      m = m_new
+    <span class="kw">UNTIL</span> shift &lt; eps
+    <span class="cm">// Assign point i to existing mode if close, else create a new cluster mode</span>
+    <span class="kw">IF</span> exists mode c in modes with norm(m - c) &lt; r/2:
+      label[i] = index(c)
+    <span class="kw">ELSE</span>:
+      modes.append(m); label[i] = len(modes)
+  <span class="kw">RETURN</span> label, modes</pre>
+        <div class="callout tip">
+          <strong>Key Exam Property:</strong> Unlike K-Means, Mean Shift does <strong>NOT</strong> require specifying <code>K</code> in advance, handles arbitrary cluster shapes, and is deterministic &mdash; its only hyperparameter is window radius <code>r</code>.
+        </div>
+      </section>
+
+      <!-- 9. EM ALGORITHM -->
+      <section class="card algo-card" id="a9" data-cat="cluster">
+        <div class="algo-head">
+          <h2>9. Expectation-Maximization (EM) for Gaussian Mixture Models</h2>
+          <span class="exam-badge hot">Spring 2026 Q3 &middot; Fall 2025 Q3 &middot; Lec 11</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c9', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c9"><span class="kw">FUNCTION</span> <span class="fn">emGMM</span>(X[1..N], K, maxIter=50)
+  Initialize mu[1..K], var[1..K], pi[1..K] = 1/K
+  <span class="kw">FOR</span> iter = 1 <span class="kw">TO</span> maxIter:
+    <span class="cm">// E-STEP: Compute soft responsibility gamma[i, k] = P(cluster k | x_i)</span>
+    <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> N:
+      <span class="kw">FOR</span> k = 1 <span class="kw">TO</span> K:
+        w[k] = pi[k] * GaussianPDF(X[i], mu[k], var[k])
+      <span class="kw">FOR</span> k = 1 <span class="kw">TO</span> K:
+        gamma[i, k] = w[k] / sum(w)            <span class="cm">// each row sums to 1.0!</span>
+
+    <span class="cm">// M-STEP: Update parameters using weighted averages</span>
+    <span class="kw">FOR</span> k = 1 <span class="kw">TO</span> K:
+      Nk     = sum_i(gamma[i, k])              <span class="cm">// effective count in cluster k</span>
+      mu[k]  = sum_i(gamma[i, k] * X[i]) / Nk
+      var[k] = sum_i(gamma[i, k] * (X[i] - mu[k])^2) / Nk
+      pi[k]  = Nk / N
+    <span class="kw">IF</span> parameters converged <span class="kw">THEN BREAK</span>
+
+  <span class="cm">// Hard assignment at the end</span>
+  <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> N: label[i] = argmax_k gamma[i, k]
+  <span class="kw">RETURN</span> label, mu, var, pi</pre>
+      </section>
+
+      <!-- 10. EIGENFACES -->
+      <section class="card algo-card" id="a10" data-cat="ml">
+        <div class="algo-head">
+          <h2>10. Eigenfaces (Training &amp; Face Recognition &mdash; Turk &amp; Pentland)</h2>
+          <span class="exam-badge hot">5 / 8 Exams! Spr 26 &middot; Fall 25 &middot; Spr 24 &middot; Fall 23 &middot; Sum 23</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c10', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c10"><span class="kw">FUNCTION</span> <span class="fn">trainEigenfaces</span>(faces[1..M])          <span class="cm">// each face is N x N</span>
+  <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> M: G[:, i] = flatten(faces[i])  <span class="cm">// G is N^2 x M</span>
+  psi = mean of columns of G                   <span class="cm">// mean face (N^2 x 1)</span>
+  A = G - psi                                  <span class="cm">// zero-mean data matrix (N^2 x M)</span>
+
+  <span class="cm">// Turk-Pentland Trick: decompose small M x M instead of huge N^2 x N^2!</span>
+  [V, lambda] = eig(A^T * A)                   <span class="cm">// M x M -&gt; at most M-1 non-zero!</span>
+  U = A * V                                    <span class="cm">// N^2 x M eigenvectors of A*A^T</span>
+  normalize each column u_j of U so ||u_j|| = 1
+
+  <span class="cm">// Keep top k eigenfaces preserving &gt;= 95% total variance</span>
+  sort (lambda, U) descending; pick smallest k where sum(lambda[1..k])/sum(lambda) &gt;= 0.95
+  U_k = U[:, 1..k]                             <span class="cm">// N^2 x k eigenface basis</span>
+  W = U_k^T * A                                <span class="cm">// k x M projected training weights</span>
+  <span class="kw">RETURN</span> psi, U_k, W
+
+<span class="kw">FUNCTION</span> <span class="fn">recognizeFace</span>(testImg, psi, U_k, W, labels, Tr)
+  phi = flatten(testImg) - psi
+  w = U_k^T * phi                              <span class="cm">// k x 1 weight vector</span>
+  best = argmin_i norm(w - W[:, i])            <span class="cm">// Euclidean (or Mahalanobis)</span>
+  <span class="kw">IF</span> norm(w - W[:, best]) &lt; Tr <span class="kw">THEN RETURN</span> labels[best]
+  <span class="kw">ELSE RETURN</span> "unknown"</pre>
+      </section>
+
+      <!-- 11. KNN & MULTI-CLASS SVM -->
+      <section class="card algo-card" id="a11" data-cat="ml">
+        <div class="algo-head">
+          <h2>11. KNN Classifier &amp; Multi-Class SVM (RGB Color Segmentation)</h2>
+          <span class="exam-badge">Spring 2024 Q1a-b &middot; Fall 2024 Q4</span>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c11', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c11"><span class="cm">// Part A: K-Nearest Neighbors (3 classes)</span>
+<span class="kw">FUNCTION</span> <span class="fn">KNN</span>(X[1..N], y[1..N], q, K)
+  <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> N: d[i] = sqrt(sum_j (X[i][j] - q[j])^2)
+  idx = indices of d sorted ascending
+  votes = [0, 0, 0]
+  <span class="kw">FOR</span> n = 1 <span class="kw">TO</span> K: votes[ y[idx[n]] ] += 1
+  c = argmax(votes)                            <span class="cm">// break ties by smaller mean distance</span>
+  <span class="kw">RETURN</span> c
+
+<span class="cm">// Part B: Multi-Class SVM Training (Hinge Loss + L2 Reg) &amp; RGB Segmentation</span>
+<span class="kw">FUNCTION</span> <span class="fn">trainMCSVM</span>(X, y, K=3, eta=0.1, lambda=0.001, epochs=1000)
+  <span class="cm">// X: N x 4 homogeneous [R, G, B, 1] scaled 0..1; W: 3 x 4 (4 params per class = 12 total)</span>
+  W = small random values
+  <span class="kw">FOR</span> e = 1 <span class="kw">TO</span> epochs:
+    L = 0; dW = zeros(K, 4)
+    <span class="kw">FOR</span> i = 1 <span class="kw">TO</span> N:
+      s = W * X[i]^T                           <span class="cm">// 3 class scores</span>
+      <span class="kw">FOR</span> j = 1 <span class="kw">TO</span> K, j != y[i]:
+        margin = s[j] - s[y[i]] + 1
+        <span class="kw">IF</span> margin &gt; 0 <span class="kw">THEN</span>:
+          L += margin; dW[j] += X[i]; dW[y[i]] -= X[i]
+    L = L/N + lambda * sum(W^2)
+    W = W - eta * (dW/N + 2*lambda*W)          <span class="cm">// gradient descent update</span>
+  <span class="kw">RETURN</span> W
+
+<span class="kw">FUNCTION</span> <span class="fn">segmentRGB</span>(I, W)
+  <span class="kw">FOR</span> each pixel (r, c) of I:
+    x = [I(r,c,R)/255, I(r,c,G)/255, I(r,c,B)/255, 1]
+    Label(r, c) = argmax(W * x)                <span class="cm">// 1=Red, 2=Green, 3=Blue</span>
+  <span class="kw">RETURN</span> Label</pre>
+      </section>
+
+      <!-- 12. CNN FORWARD PROPAGATION -->
+      <section class="card algo-card" id="a12" data-cat="cnn">
+        <div class="algo-head">
+          <h2>12. CNN Forward Propagation (ZF-Net / AlexNet / VGG)</h2>
+          <span class="exam-badge hot">Fall 2023 Q5 &middot; All 8 CNN Finals!</span>
+        </div>
+        <div class="io-box">
+          <div><strong>Weights <code>W</code>:</strong> 4D float32 array <code>F &times; F &times; D_in &times; K</code></div>
+          <div><strong>Bias <code>b</code>:</strong> 1D float32 vector of length <code>K</code></div>
+          <div><strong>Output Size:</strong> <code>W_out = &lfloor;(W_in &minus; F + 2P)/S&rfloor; + 1</code></div>
+          <div><strong>ZF-Net Total:</strong> <code>107,627,624</code> params (~430 MB in float32)</div>
+        </div>
+        <div style="text-align:right;margin-bottom:0.35rem;"><button class="copy-btn" onclick="copyCode('c12', this)">📋 Copy Pseudocode</button></div>
+<pre class="code" id="c12"><span class="kw">FUNCTION</span> <span class="fn">convReLU</span>(X, W, b, S, P)               <span class="cm">// X: H x Wd x D, W: F x F x D x K</span>
+  X = padWithZeros(X, P)
+  H2 = floor((H - F + 2*P)/S) + 1; W2 = floor((Wd - F + 2*P)/S) + 1
+  Y = zeros(H2, W2, K)
+  <span class="kw">FOR</span> k = 0 <span class="kw">TO</span> K-1:                            <span class="cm">// each output filter</span>
+    <span class="kw">FOR</span> i = 0 <span class="kw">TO</span> H2-1, j = 0 <span class="kw">TO</span> W2-1:          <span class="cm">// each spatial position</span>
+      s = b[k]
+      <span class="kw">FOR</span> m = 0 <span class="kw">TO</span> F-1, n = 0 <span class="kw">TO</span> F-1, d = 0 <span class="kw">TO</span> D-1:
+        s += X[i*S + m, j*S + n, d] * W[m, n, d, k]
+      Y[i, j, k] = max(0, s)                   <span class="cm">// ReLU activation</span>
+  <span class="kw">RETURN</span> Y
+
+<span class="kw">FUNCTION</span> <span class="fn">maxPool</span>(X, F, S)                      <span class="cm">// each channel independently, 0 params!</span>
+  H2 = floor((H - F)/S) + 1; W2 = floor((Wd - F)/S) + 1
+  <span class="kw">FOR</span> each k, i, j:
+    Y[i, j, k] = max(X[i*S : i*S+F-1, j*S : j*S+F-1, k])
+  <span class="kw">RETURN</span> Y
+
+<span class="kw">FUNCTION</span> <span class="fn">ZFNetForward</span>(I, W1..W8, b1..b8, meanImg)
+  X  = resize(I, 224, 224) - meanImg           <span class="cm">// 224 x 224 x 3</span>
+  p1 = maxPool(convReLU(X,  W1, b1, S=2, P=1), F=3, S=2)   <span class="cm">// 55 x 55 x 96</span>
+  p2 = maxPool(convReLU(p1, W2, b2, S=2, P=0), F=3, S=2)   <span class="cm">// 13 x 13 x 256</span>
+  h3 = convReLU(p2, W3, b3, S=1, P=1)                      <span class="cm">// 13 x 13 x 512</span>
+  h4 = convReLU(h3, W4, b4, S=1, P=1)                      <span class="cm">// 13 x 13 x 1024</span>
+  p5 = maxPool(convReLU(h4, W5, b5, S=1, P=1), F=3, S=2)   <span class="cm">// 6 x 6 x 512</span>
+  v  = flatten(p5)                                         <span class="cm">// 18,432 x 1</span>
+  h6 = max(0, W6 * v  + b6)                                <span class="cm">// 4,096</span>
+  h7 = max(0, W7 * h6 + b7)                                <span class="cm">// 4,096 (feature vector!)</span>
+  z  = W8 * h7 + b8                                        <span class="cm">// 1,000 raw scores</span>
+  p  = exp(z - max(z)) / sum(exp(z - max(z)))              <span class="cm">// numerically stable Softmax</span>
+  <span class="kw">RETURN</span> argmax(p), max(p)</pre>
+        <div class="callout tip">
+          <strong>Exam Pro Tip:</strong> Subtracting <code>max(z)</code> inside Softmax prevents floating-point overflow (<code>exp(1000) = Infinity</code>) while producing the exact same probabilities!
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    function filterAlgos(cat, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.algo-card').forEach(card => {
+        card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'block' : 'none';
+      });
+    }
+    async function copyCode(id, btn) {
+      const txt = document.getElementById(id).innerText;
+      try {
+        await navigator.clipboard.writeText(txt);
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => btn.textContent = orig, 1400);
+      } catch {}
+    }
+  </script>
+</body>
+</html>
