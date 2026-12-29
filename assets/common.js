@@ -121,7 +121,7 @@ function initQuiz(containerId, questions) {
   drawer.innerHTML = `
     <div class="ai-head">
       <div class="ai-head-title">
-        <strong>🤖 MV AI Tutor <small style="opacity:0.8;font-weight:600;">⚡v4</small></strong>
+        <strong>🤖 MV AI Tutor <small style="opacity:0.8;font-weight:600;">⚡v5</small></strong>
         <span id="mv-ai-ctx-label"></span>
       </div>
       <div class="ai-head-btns">
@@ -176,7 +176,10 @@ function initQuiz(containerId, questions) {
       </div>
       <div class="ai-foot-tools">
         <span id="mv-ai-status">Ready</span>
-        <button class="ai-link-btn" id="mv-ai-copy" title="Copy your question + current lecture context to paste in ChatGPT or Gemini">📋 Copy for ChatGPT / Gemini</button>
+        <div style="display:flex;gap:0.65rem;align-items:center;">
+          <button class="ai-link-btn" id="mv-ai-copy" title="Copy your question + current lecture context">📋 Copy</button>
+          <button class="ai-link-btn" id="mv-ai-open-gemini" style="color:#7c3aed;" title="Copy question + lecture context and open Gemini Pro">🚀 اسأل Gemini Pro</button>
+        </div>
       </div>
     </div>
   `;
@@ -599,16 +602,29 @@ function initQuiz(containerId, questions) {
     };
   });
 
-  // Copy for external AI (no-key fallback)
+  // Copy for external AI (no-key fallback) & 1-click Open in Gemini Pro
+  function buildExternalPrompt() {
+    const q = txtInput.value.trim() || (lastSelection ? `اشرحلي الجزء ده ببساطة وبالعربي:\n"${lastSelection}"` : 'اشرحلي النقاط الأساسية في الجزء ده من المحاضرة ببساطة بالعربي.');
+    return `أنا بذاكر مادة Machine Vision (CSE480s) — ${getPageTitle()}.\n\nسؤالي: ${q}\n\nسياق المحاضرة:\n${getPageContext()}`;
+  }
+
   document.getElementById('mv-ai-copy').onclick = async () => {
-    const q = txtInput.value.trim() || 'اشرحلي النقاط الأساسية في الصفحة دي ببساطة بالعربي.';
-    const payload = `I am studying Machine Vision (CSE480s) — ${getPageTitle()}.\n\nMy question: ${q}\n\nRelevant lecture notes:\n${getPageContext().slice(0, 6000)}`;
     try {
-      await navigator.clipboard.writeText(payload);
-      statusEl.textContent = 'Copied! Paste in ChatGPT/Gemini ✓';
+      await navigator.clipboard.writeText(buildExternalPrompt());
+      statusEl.textContent = 'تم النسخ! ✓';
     } catch {
       statusEl.textContent = 'Copy blocked by browser';
     }
+  };
+
+  document.getElementById('mv-ai-open-gemini').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(buildExternalPrompt());
+      statusEl.textContent = 'تم النسخ! اعمل Ctrl+V في Gemini Pro ✓';
+    } catch {
+      statusEl.textContent = 'Opening Gemini Pro...';
+    }
+    window.open('https://gemini.google.com/app', '_blank', 'noopener');
   };
 
   async function callChromeNano(userText, onChunk) {
