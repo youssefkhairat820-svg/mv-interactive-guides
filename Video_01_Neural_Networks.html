@@ -34,6 +34,7 @@
       <a href="#train">5. Overfitting, ReLU &amp; Dropout</a>
       <a href="#lab-act">Lab 2: Vanishing Gradient</a>
       <a href="#quiz">6. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams</a>
     </aside>
 
     <main>
@@ -139,7 +140,58 @@
         </div>
       </section>
 
-      <section class="card" id="quiz">
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions</h2>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2024 Q4</span> "What Should You Do If Your Neural Network Is Not Working?"</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">What should you do if your neural network is not working? (6 marks)</div>
+            <p><strong>Golden Diagnostic Flow: ALWAYS check Training Error FIRST, then Test Error!</strong></p>
+            <ol>
+              <li><strong>Poor result on TRAINING data (Under-fitting / Optimization problem):</strong>
+                <ul>
+                  <li><em>Activation:</em> Replace saturating Sigmoid/Tanh (vanishing gradients) with <strong>ReLU, Leaky ReLU, or Maxout</strong>.</li>
+                  <li><em>Loss:</em> Use <strong>Softmax + Cross-Entropy</strong> instead of MSE for classification.</li>
+                  <li><em>Optimizer:</em> Mini-batches, Momentum, adaptive LR (<strong>Adagrad, RMSProp, Adam</strong>), LR decay.</li>
+                  <li><em>Init &amp; Norm:</em> Xavier/He init, normalized inputs, Batch Normalization.</li>
+                  <li><em>Capacity:</em> Add more neurons/layers if it still cannot fit.</li>
+                </ul>
+              </li>
+              <li><strong>Good on Training, Poor on TEST data (Over-fitting):</strong>
+                <ul>
+                  <li>More training data or <strong>Data Augmentation</strong> (shift, rotate, crop, brightness).</li>
+                  <li><strong>Dropout</strong>, L1/L2 weight regularization, <strong>Early Stopping</strong> on validation set.</li>
+                  <li>Change architecture: fewer parameters or weight sharing (CNN).</li>
+                </ul>
+              </li>
+              <li><strong>Sanity checks:</strong> Verify labels, shuffle data, check if network can overfit 10 samples.</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Fall 2023 Q4</span> Classic 8-Statement True/False (All 8 Are FALSE!)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">State whether True or False and justify (8 marks — EVERY statement below is FALSE!):</div>
+            <ol>
+              <li><em>"Multi-layer NN always gives the best performance."</em> &rarr; <strong>False:</strong> With little data, SVM or Bayes can beat MLP (which overfits).</li>
+              <li><em>"If training does not do well, add a softmax layer."</em> &rarr; <strong>False:</strong> Softmax only converts scores to probabilities; poor training needs ReLU, better loss/optimizer/LR, or larger capacity.</li>
+              <li><em>"If training is great but testing is bad, change optimization strategy."</em> &rarr; <strong>False:</strong> That is overfitting; cure it with more data, augmentation, dropout, regularization, or early stopping.</li>
+              <li><em>"Non-CNN classification works well regardless of feature design."</em> &rarr; <strong>False:</strong> Classical ML depends heavily on hand-crafted features.</li>
+              <li><em>"CNN classification requires hand-crafted features."</em> &rarr; <strong>False:</strong> Conv layers learn features automatically from raw pixels.</li>
+              <li><em>"SIFT is invariant to affine transformations."</em> &rarr; <strong>False (partially):</strong> Invariant to translation/scale/rotation and only robust to <em>small</em> affine distortion (~50&deg;); ASIFT is affine-invariant.</li>
+              <li><em>"NNs cannot reduce hand-crafted feature size."</em> &rarr; <strong>False:</strong> An autoencoder / narrow hidden layer performs non-linear dimensionality reduction.</li>
+              <li><em>"Object detection is a clustering problem."</em> &rarr; <strong>False:</strong> Detection is supervised (classification + bounding-box regression); clustering is unsupervised.</li>
+            </ol>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
         <h2>6. Video 1 Self-Check Quiz</h2>
         <div id="qV1"></div>
       </section>
