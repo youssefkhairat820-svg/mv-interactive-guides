@@ -440,3 +440,90 @@ canvas.sim {
 .hub-card h3 { margin: 0.4rem 0 0.5rem; color: var(--primary); }
 .hub-card ul { padding-left: 1.2rem; margin: 0.5rem 0 1.1rem; color: var(--text-muted); font-size: 0.9rem; }
 .hub-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+/* Past Final Exam Bank & Priority Matrix */
+.exam-bank {
+  border-top: 4px solid var(--orange);
+}
+.exam-item {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 0.9rem;
+  overflow: hidden;
+}
+.exam-item summary {
+  cursor: pointer;
+  padding: 0.85rem 1.1rem;
+  font-weight: 700;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  user-select: none;
+  transition: background 0.15s;
+}
+.exam-item summary::-webkit-details-marker { display: none; }
+.exam-item summary:hover { background: var(--primary-soft); }
+.exam-item summary::after {
+  content: "Show Solution ▾";
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.exam-item[open] summary::after { content: "Hide Solution ▴"; }
+.exam-item[open] summary { border-bottom: 1px solid var(--border); background: var(--primary-soft); }
+.exam-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.exam-badge {
+  display: inline-block;
+  background: var(--orange);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+.exam-badge.hot { background: var(--red); }
+.exam-badge.blue { background: var(--primary); }
+.exam-badge.green { background: var(--green); }
+.exam-body {
+  padding: 1rem 1.2rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+.exam-body .q-prompt {
+  background: var(--surface);
+  border-left: 3px solid var(--orange);
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  margin-bottom: 0.85rem;
+  font-weight: 600;
+}
+.exam-body .final-ans {
+  background: var(--green-soft);
+  border-left: 4px solid var(--green);
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  margin-top: 0.8rem;
+  font-weight: 700;
+}
+.tier-pill {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fff;
+}
+.tier-1 { background: #dc2626; }
+.tier-2 { background: #d97706; }
+.tier-3 { background: #2563eb; }
