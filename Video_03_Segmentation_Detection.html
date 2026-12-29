@@ -40,6 +40,7 @@
       <a href="#rcnn">4. R-CNN vs. YOLO &amp; Mask R-CNN</a>
       <a href="#tips">5. Doctor's Exam Strategy</a>
       <a href="#quiz">6. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams</a>
     </aside>
 
     <main>
@@ -151,7 +152,57 @@
         </div>
       </section>
 
-      <section class="card" id="quiz">
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions</h2>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Fall 2024 Q1a</span> Define 5 Vision Tasks with Inputs &amp; Outputs</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Define object detection, object tracking, segmentation, semantic segmentation, and instance segmentation. Illustrate each with inputs and outputs.</div>
+            <table class="data-table">
+              <thead><tr><th>Task</th><th>Input</th><th>Output</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Image Classification</strong></td><td>1 image</td><td>1 class label for the whole image</td></tr>
+                <tr><td><strong>Object Detection</strong></td><td>1 image</td><td>For each object: class + bounding box <code>(x, y, w, h)</code> + confidence score</td></tr>
+                <tr><td><strong>Object Tracking</strong></td><td>Video (frame sequence) + detections</td><td>Trajectory of each object with a consistent ID across frames</td></tr>
+                <tr><td><strong>Segmentation</strong></td><td>1 image</td><td>Partition into homogeneous regions (no semantic class names required)</td></tr>
+                <tr><td><strong>Semantic Segmentation</strong></td><td>1 image</td><td>Class label for every pixel (two touching cars share the SAME label)</td></tr>
+                <tr><td><strong>Instance Segmentation</strong></td><td>1 image</td><td>Separate pixel mask + unique ID for every object (Car 1 &ne; Car 2)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Summer 2025 Q4a</span><span class="exam-badge">Summer 2023 Q1a</span> Face Recognition Using Pre-Trained VGG (Transfer Learning)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Suggest a technique for face recognition using the VGG network. Illustrate in detail with pipeline steps.</div>
+            <ol>
+              <li><strong>Remove FC8 + Softmax</strong> from pre-trained VGG (ImageNet or VGG-Face) and use the <strong>4,096-D output of FC7</strong> as the face embedding <code>f</code>.</li>
+              <li><strong>Enrollment:</strong> Detect face (Viola-Jones) &rarr; crop &amp; align &rarr; resize to <code>224&times;224&times;3</code> &rarr; forward pass &rarr; store L2-normalized vector <code>f_i / ||f_i||</code> with the person's name.</li>
+              <li><strong>Recognition:</strong> Extract <code>f</code> for the query face &rarr; compare against database using Euclidean distance <code>||f &minus; f_i||</code> or Cosine similarity (or SVM/KNN). If <code>min d_i &lt; T</code> return identity, else <em>"unknown"</em>.</li>
+            </ol>
+            <div class="final-ans">Major Advantage: Adding a new person only requires storing ONE 4,096-D vector — zero retraining!</div>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Summer 2025 Q4b</span><span class="exam-badge">Spring 2025 Q1 &amp; Q4a</span> Re-Using a CNN for Detection, Fake-Image Detection &amp; Dim Reduction</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">How do you adapt a pre-trained classification CNN for (a) Single-Object Detection, (b) Real vs. Fake binary classification, and (c) Dimensionality Reduction?</div>
+            <ul>
+              <li><strong>Single-Object Detection (Localization):</strong> Keep the shared Conv+FC7 backbone and attach <strong>two parallel heads</strong>: (1) Classification head (<code>C</code> outputs + Softmax Cross-Entropy loss), and (2) Box Regression head (<strong>4 continuous outputs</strong> <code>(x, y, w, h)</code> + L2 MSE loss). Train jointly with <strong>Multi-Task Loss</strong> <code>L = L_cls + &lambda; L_box</code>.</li>
+              <li><strong>Fake-Image Classifier:</strong> Freeze/fine-tune the conv backbone, replace FC8 (1000) with a <strong>2-neuron Softmax</strong> (or 1-neuron Sigmoid) head, train with Cross-Entropy on real/fake dataset.</li>
+              <li><strong>Dimensionality Reduction:</strong> Extract the compact bottleneck / FC7 feature vector (e.g., <code>224&times;224&times;3 = 150,528</code> pixels compressed to <code>4,096-D</code> or an encoder's narrow latent code).</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
         <h2>6. Video 3 Self-Check Quiz</h2>
         <div id="qV3"></div>
       </section>
