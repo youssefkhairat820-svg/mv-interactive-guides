@@ -40,6 +40,7 @@
       <a href="#lab-cnn">Lab 2: AlexNet Calculator</a>
       <a href="#imagenet">5. ImageNet &amp; 11 Debug Tips</a>
       <a href="#quiz">6. Self-Check Quiz</a>
+          <a href="#past-exams">📝 Past Final Exams (8/8)</a>
     </aside>
 
     <main>
@@ -151,7 +152,70 @@
         </ul>
       </section>
 
-      <section class="card" id="quiz">
+      <!-- PAST_EXAMS_START -->
+
+      <section class="card exam-bank" id="past-exams">
+        <h2>📝 Past Final Exam Questions &amp; Model Solutions (8 / 8 EXAMS &mdash; 100%!)</h2>
+        <p><strong>#1 Most Guaranteed Question on the Final:</strong> Counting layer dimensions &amp; tunable parameters (weights + bias) appeared in <strong>7 of 8 finals directly</strong> (and CNN architecture appeared in 8/8!). Memorize these 3 formulas:</p>
+        <div class="formula">
+          W<sub>2</sub> = &lfloor;(W<sub>1</sub> &minus; F + 2P) / S&rfloor; + 1 &nbsp;&nbsp;|&nbsp;&nbsp;
+          Conv params = (F &middot; F &middot; D<sub>1</sub> + 1) &middot; K &nbsp;&nbsp;|&nbsp;&nbsp;
+          FC params = (N<sub>in</sub> + 1) &middot; N<sub>out</sub> &nbsp;&nbsp;|&nbsp;&nbsp;
+          Pool = 0
+        </div>
+
+        <details class="exam-item" open>
+          <summary><span class="exam-meta"><span class="exam-badge hot">Spring 2026 Q5</span><span class="exam-badge">Fall 2024 Q5</span> VGG-16 (106 classes &approx; 135M) &amp; VGG-19 (1000 classes &approx; 144M)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Given VGG-16 (Spring 2026, 106 classes) or VGG-19 (Fall 2024, 1000 classes) with input 224&times;224&times;3 (all Conv are 3&times;3, S=1, P=1; all Pool are 2&times;2, S=2): find feature extraction part, feature vector size, classification part, and total tunable parameters.</div>
+            <ul>
+              <li><strong>Feature Extraction:</strong> All Conv+ReLU+Pool blocks &rarr; Pool5 outputs <code>7&times;7&times;512 = 25,088</code>; FC6 &amp; FC7 compress this to the standard <strong>4,096-D feature vector</strong>.</li>
+              <li><strong>Classification:</strong> FC layers ending in <code>FC8 (106 or 1000) + Softmax</code>: <code>p_k = e^(z_k) / &sum; e^(z_j)</code>, <code>y&#770; = argmax_k p_k</code>.</li>
+              <li><strong>VGG-16 Conv Total:</strong> <code>14.7M</code> (13 conv layers) | <strong>VGG-19 Conv Total:</strong> <code>20.0M</code> (16 conv layers).</li>
+              <li><strong>FC6:</strong> <code>(25,088 + 1) &times; 4,096 = 102,764,544</code> (~102.8M)</li>
+              <li><strong>FC7:</strong> <code>(4,096 + 1) &times; 4,096 = 16,781,312</code> (~16.8M)</li>
+              <li><strong>FC8:</strong> <code>(4,096 + 1) &times; 106 = 434,282</code> (Spr 26) or <code>(4,096 + 1) &times; 1,000 = 4,097,000</code> (Fall 24).</li>
+            </ul>
+            <div class="final-ans">Totals: VGG-16 (106 classes) &approx; 134.7M &approx; 135 Million &nbsp;|&nbsp; VGG-19 (1,000 classes) = 143,667,240 &approx; 144 Million (~86% in FC layers!).</div>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge hot">Fall 2025 Q5</span><span class="exam-badge">Spring 2024 Q5</span><span class="exam-badge">Summer 2023 Q1b</span> AlexNet Parameter Table (~61M&ndash;62M, 100-class ~58.7M)</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">List filter sizes, strides, padding, output sizes, and total tunable parameters for AlexNet (227&times;227&times;3 or 224&times;224&times;3 with P=2).</div>
+            <table class="data-table">
+              <thead><tr><th>Layer</th><th>Filter / Pool</th><th>S, P</th><th>Output</th><th>Params (1-GPU)</th></tr></thead>
+              <tbody>
+                <tr><td>Conv1</td><td>96 of 11&times;11&times;3</td><td>S=4, P=0</td><td>55&times;55&times;96</td><td>34,944</td></tr>
+                <tr><td>Pool1</td><td>max 3&times;3</td><td>S=2</td><td>27&times;27&times;96</td><td>0</td></tr>
+                <tr><td>Conv2</td><td>256 of 5&times;5&times;96</td><td>S=1, P=2</td><td>27&times;27&times;256</td><td>614,656 (307,456 in 2-GPU)</td></tr>
+                <tr><td>Pool2</td><td>max 3&times;3</td><td>S=2</td><td>13&times;13&times;256</td><td>0</td></tr>
+                <tr><td>Conv3&ndash;5</td><td>384, 384, 256 of 3&times;3</td><td>S=1, P=1</td><td>13&times;13&times;256</td><td>885K + 1.33M + 885K</td></tr>
+                <tr><td>Pool5</td><td>max 3&times;3</td><td>S=2</td><td>6&times;6&times;256 = 9,216</td><td>0</td></tr>
+                <tr><td>FC6 / FC7</td><td>4,096 / 4,096</td><td>&ndash;</td><td>4,096</td><td>37,752,832 + 16,781,312</td></tr>
+                <tr><td>FC8</td><td>1,000 (or 100)</td><td>&ndash;</td><td>1,000 (or 100)</td><td>4,097,000 (or 409,700)</td></tr>
+              </tbody>
+            </table>
+            <div class="final-ans">Totals: 1-GPU AlexNet (1000 cls) &approx; 62.4M &nbsp;|&nbsp; 2-GPU AlexNet (Spr 24) = 60,965,224 &approx; 61M &nbsp;|&nbsp; 100-class (Sum 23) = 58,691,044 &approx; 58.7M (~94% in FC!).</div>
+          </div>
+        </details>
+
+        <details class="exam-item">
+          <summary><span class="exam-meta"><span class="exam-badge">Summer 2025 Q1 &amp; Q5a</span><span class="exam-badge">Fall 2023 Q5</span> Custom CNN (33.67M), ZF-Net Forward Prop (107.6M) &amp; 3 CNN Properties</span></summary>
+          <div class="exam-body">
+            <div class="q-prompt">Calculate parameters of a custom 128&times;128&times;3 CNN, write ZF-Net forward propagation pseudocode, and explain the 3 main CNN properties + scale invariance.</div>
+            <ul>
+              <li><strong>Summer 2025 Q1:</strong> Custom 3-Conv + 2-FC CNN on <code>128&times;128&times;3</code> (100 classes) &rArr; <strong>33,675,172 params</strong>.</li>
+              <li><strong>Fall 2023 Q5 (ZF-Net):</strong> <code>224&times;224&times;3</code> &rarr; Conv1 (7&times;7, S=2, P=1, 96) &rarr; Pool1 (55&times;55&times;96) &rarr; Conv2 (5&times;5, S=2, P=0, 256) &rarr; Pool2 (13&times;13&times;256) &rarr; Conv3/4/5 (512/1024/512) &rarr; Pool5 (6&times;6&times;512 = 18,432) &rarr; FC6(4096) &rarr; FC7(4096) &rarr; FC8(1000) &rArr; <strong>107,627,624 params</strong> (~430 MB float32).</li>
+              <li><strong>3 Main CNN Properties (Summer 2025 Q5a):</strong> (1) <strong>Local Connectivity</strong> (receptive fields), (2) <strong>Parameter Sharing</strong> (same filter slides across image &rArr; translation equivariance &amp; huge weight reduction), (3) <strong>Sub-sampling / Spatial Hierarchy</strong> (pooling gives local shift invariance &amp; builds edges &rarr; parts &rarr; objects).</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+<!-- PAST_EXAMS_END -->
+<section class="card" id="quiz">
         <h2>6. Video 2 Self-Check Quiz</h2>
         <div id="qV2"></div>
       </section>
