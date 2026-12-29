@@ -217,21 +217,71 @@ function initQuiz(containerId, questions) {
     welcome();
   };
 
-  // Selection helper
-  document.addEventListener('mouseup', () => {
-    if (drawer.classList.contains('open')) return;
-    const sel = (window.getSelection ? window.getSelection().toString() : '').trim();
-    if (sel.length >= 6 && sel.length <= 600) {
-      lastSelection = sel;
-      selPill.classList.add('show');
+  // Selection helper: floats directly above highlighted text (works even when drawer is open!) & auto-sends on 1 click
+  let selTimer = null;
+  function updateSelectionPill() {
+    const selObj = window.getSelection ? window.getSelection() : null;
+    if (!selObj || selObj.rangeCount === 0) {
+      selPill.classList.remove('show');
+      return;
+    }
+    // Ignore selections made inside the AI drawer itself
+    const anchorNode = selObj.anchorNode;
+    if (anchorNode && drawer.contains(anchorNode.nodeType === 3 ? anchorNode.parentNode : anchorNode)) {
+      selPill.classList.remove('show');
+      return;
+    }
+    const selText = selObj.toString().trim();
+    if (selText.length >= 2 && selText.length <= 1200) {
+      lastSelection = selText;
+      const rect = selObj.getRangeAt(0).getBoundingClientRect();
+      if (rect && (rect.width > 0 || rect.height > 0)) {
+        selPill.classList.add('show');
+        const pillW = selPill.offsetWidth || 155;
+        const pillH = selPill.offsetHeight || 36;
+        let left = rect.left + (rect.width / 2) - (pillW / 2);
+        let top = rect.top - pillH - 10;
+        if (top < 10) top = rect.bottom + 10;
+        left = Math.max(10, Math.min(window.innerWidth - pillW - 10, left));
+        top = Math.max(10, Math.min(window.innerHeight - pillH - 10, top));
+        selPill.style.left = left + 'px';
+        selPill.style.top = top + 'px';
+      }
     } else {
       selPill.classList.remove('show');
     }
+  }
+
+  document.addEventListener('mouseup', () => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(updateSelectionPill, 30);
   });
-  selPill.onclick = () => {
+  document.addEventListener('keyup', (e) => {
+    if (e.shiftKey || e.key === 'Shift') {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(updateSelectionPill, 50);
+    }
+  });
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(updateSelectionPill, 150);
+  });
+  window.addEventListener('scroll', () => {
+    if (selPill.classList.contains('show')) updateSelectionPill();
+  }, { passive: true });
+
+  selPill.onmousedown = (e) => {
+    e.preventDefault(); // Prevent clearing browser text selection before reading it
+    const picked = lastSelection;
+    selPill.classList.remove('show');
+    if (!picked) return;
     openDrawer();
-    txtInput.value = `اشرحلي الجزء ده ببساطة:\n"${lastSelection}"`;
-    txtInput.focus();
+    txtInput.value = `اشرحلي الجزء ده ببساطة وبالعربي:\n"${picked}"`;
+    if ((localStorage.getItem(KEY_STORAGE) || '').trim()) {
+      sendMessage(); // Auto-send immediately — zero copy/paste!
+    } else {
+      txtInput.focus();
+    }
   };
 
   // Starter chips
